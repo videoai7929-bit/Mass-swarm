@@ -172,19 +172,23 @@ h1 em{font-style:normal;color:var(--up)}
       <span class="lvlb" id="lb1">+20%</span><span class="lvlb" id="lb2">+30%</span><span class="lvlb" id="lb3">KEEP IT</span>
     </div>
     <button class="bigbtn pulse" id="startBtn">PLAY</button>
+    <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
     <div class="linkrow">
       <button class="lnk" id="homeGuide">pattern guide</button><i>·</i>
       <button class="lnk" id="moreBtn">help &amp; settings</button>
     </div>
     <div id="moreWrap" style="display:none">
-    <div style="margin-top:14px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">LIGHTING</div>
+    <div style="margin-top:14px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">PACE — how fast the market moves</div>
+    <div class="levseg mini" id="paceseg" style="margin-top:6px;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal" class="on">NORMAL</button></div>
+    <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">LIGHTING</div>
     <div class="levseg mini" id="themeseg" style="margin-top:6px;justify-content:center"><button data-t="dark" class="on">DARK</button><button data-t="light">LIGHT</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">MARKET MOOD — trap density</div>
     <div class="levseg mini" id="diffseg" style="margin-top:6px;justify-content:center"><button data-d="calm">CALM</button><button data-d="normal" class="on">NORMAL</button><button data-d="sharks">SHARKS</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">SCENARIO — practice a market type</div>
     <div class="levseg mini" id="scenseg" style="margin-top:6px;justify-content:center"><button data-s="free" class="on">FREE</button><button data-s="bull">BULL</button><button data-s="crash">CRASH</button><button data-s="chop">CHOP</button></div>
     <div class="how">
-      A run is <b>12 LEVELS</b> — about 9 minutes. Each level, the market gets meaner.<br>
+      A run is <b>12 LEVELS</b> — about 9 minutes. Each level, the market gets meaner. <b>SURVIVAL</b> mode never ends.<br>
+      The swarm shows the crowd: mostly green = everyone's long. Ride them, or fade them — but crowded herds get <b>squeezed</b>.<br>
       <b>HOLD BUY</b> to ride the market up. <b>HOLD SHORT</b> to profit when it falls. Let go = you're out, waiting.<br>
       <b>LEVERAGE</b> (1–5x) multiplies wins and losses. Big leverage, fast margin calls.<br>
       Clear the <b>GOALS</b>: grow +20%, then +30%, then hold it. Badges save forever.<br>
@@ -212,6 +216,8 @@ h1 em{font-style:normal;color:var(--up)}
       <div><div class="k">TRAPS CHASED</div><div class="v" id="gTraps">0</div></div>
       <div><div class="k">BONUS CHARTS</div><div class="v" id="gReads">0</div></div>
       <div><div class="k">GOALS HIT</div><div class="v" id="gLvl">0/3</div></div>
+      <div><div class="k">TRADES · WIN</div><div class="v" id="gWin">—</div></div>
+      <div><div class="k">AVG LEVERAGE</div><div class="v" id="gALev">—</div></div>
       <div><div class="k">SCORE</div><div class="v" id="gScore">0</div></div>
     </div>
     <div class="tag" id="gQuote" style="margin-top:10px;font-size:12px;line-height:1.55;text-align:center"></div>
@@ -462,7 +468,7 @@ const G={
   pat:null,
   equity:10000,peak:10000,maxDD:0,
   dir:0,posEntry:0,lev:1,
-  mvol:1,dvol:1,mom:0,burst:0,lvl:0,keepT:0,runHi:0,runLo:0,hiT:0,loT:0,atr:null,atrA:[],scen:"free",ind:"rsi",e12:null,e26:null,sig:null,macdA:[],sigA:[],
+  mvol:1,dvol:1,mom:0,burst:0,lvl:0,keepT:0,mode:"classic",pace:"normal",bias:.5,entryBias:.5,entryEq:10000,entryLev:1,entryDir:0,trades:0,wins:0,levSum:0,withSwarm:0,cool:0,noteT:0,runHi:0,runLo:0,hiT:0,loT:0,atr:null,atrA:[],scen:"free",ind:"rsi",e12:null,e26:null,sig:null,macdA:[],sigA:[],
   day:1,dayT:0,
   swarm:[],cull:[],
   rebuilds:0,traps:0,chasedThis:false,events:0,reads:0,call:null,diff:"normal",sparks:[],tipX:0,tipY:0,flashG:0,
@@ -578,7 +584,7 @@ function reset(full){
   G.pat=null;pickPattern(true);
   G.equity=10000;G.peak=10000;G.maxDD=0;
   G.dir=0;G.lev=1;setLev(1);
-  G.mvol=1;G.dvol=1;G.mom=0;G.burst=0;G.lvl=0;G.keepT=0;
+  G.mvol=1;G.dvol=1;G.mom=0;G.burst=0;G.lvl=0;G.keepT=0;G.bias=.5;G.trades=0;G.wins=0;G.levSum=0;G.withSwarm=0;G.cool=0;G.noteT=0;
   G.day=1;G.dayT=0;G.over=false;
   G.traps=0;G.events=0;G.reads=0;G.cull=[];
   if(full)G.rebuilds=0;
@@ -806,12 +812,16 @@ function marketTick(){
   }else{
     const out=patternTick();d=out.d;v=out.v;trapBar=!!out.trapBar;
     G.mvol=Math.min(2.6,Math.max(.45,G.mvol*Math.exp((Math.random()-.5)*.16)));
-    v*=G.mvol*G.dvol*(1+(Math.min(12,G.day)-1)*.07);
+    v*=G.mvol*G.dvol*(1+(Math.min(G.mode==="surv"?24:12,G.day)-1)*.07)*(G.pace==="beg"?.65:1);
     if(Math.random()<.012)d+=(Math.random()<.5?-1:1)*(.004+Math.random()*.011);
     G.mom=Math.max(-.0035,Math.min(.0035,G.mom*.8+((G.price-G.prev)/Math.max(1e-9,G.prev))*.45));
     d+=G.mom*.55;
     if(G.burst>0){G.burst--;v*=2.1;}
     else if(Math.random()<.02)G.burst=6+Math.floor(Math.random()*9);
+    G.bias=Math.min(.95,Math.max(.05,G.bias+((G.mom>0?.72:.28)-G.bias)*.03+(Math.random()-.5)*.02));
+    d+=(G.bias-.5)*.0014;
+    if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();}}
+    else if(G.bias<.12&&Math.random()<.005){d+=.012+Math.random()*.008;G.bias=.45;if(G.running&&!G.over){toast("SHORT SQUEEZE — the bears got run over",2200);SFX.bad();}}
   }
   if(trapBar&&G.dir>0)G.chasedThis=true;
   G.prev=G.price;
@@ -837,7 +847,7 @@ function marketTick(){
   if(!G.running||G.over)return;
   if(G.dir){
     const ret=(G.price-G.prev)/G.prev;
-    G.equity*=(1+ret*G.lev*G.dir);
+    G.equity*=(1+ret*(G.cool>0?1:G.lev)*G.dir);
   }
   if(G.equity>G.peak)G.peak=G.equity;
   const dd=(G.peak-G.equity)/G.peak;
@@ -866,14 +876,14 @@ function closingBell(){
 }
 function endRun(title,win){
   G.over=true;G.running=false;clearCall();
-  const score=Math.round(Math.min(12,G.day)*1000+G.peak-G.maxDD*8000+G.reads*600+(win?6000:0));
+  const score=Math.round(Math.min(G.mode==="surv"?30:12,G.day)*1000+G.peak-G.maxDD*8000+G.reads*600+(win?6000:0));
   const grade=(G.events===0)?"A":(G.events<=1?"B":(G.events<=3?"C":"D"));
   $("gGrade").textContent=grade;
   $("gGrade").style.color=grade==="A"?"var(--up)":grade==="B"?"var(--acc)":grade==="C"?"var(--warn)":"var(--down)";
   const gt=$("goT");gt.textContent=win?"CLOSING BELL":"GAME OVER";gt.classList.toggle("win",!!win);
   if(win)SFX.club();
   $("gTitle").textContent=title;
-  $("gDays").textContent=Math.min(12,G.day)+"/12";
+  $("gDays").textContent=G.mode==="surv"?("L"+G.day):Math.min(12,G.day)+"/12";
   $("gPeak").textContent=fmt(G.peak);
   $("gDD").textContent=(G.maxDD*100).toFixed(0)+"%";
   $("gReb").textContent=G.events;
@@ -881,10 +891,12 @@ function endRun(title,win){
   $("gReads").textContent=G.reads;
   $("gLvl").textContent=G.lvl+"/3";
   const rk2=rankOf();$("gRank").textContent="RANK · "+rk2;$("gRank").style.color=RANKCOL[rk2];
+  $("gWin").textContent=G.trades?(G.trades+" · "+Math.round(G.wins/G.trades*100)+"%"):"—";
+  $("gALev").textContent=G.trades?((G.levSum/G.trades).toFixed(1)+"x"):"—";
   $("gScore").textContent=score.toLocaleString();
   if(!G.best||score>G.best.score){G.best={score,days:G.day};try{localStorage.setItem("massswarm_best",JSON.stringify(G.best));}catch(e){}}
   const qt=quote();
-  $("gQuote").innerHTML="\u201C"+esc(qt[0])+"\u201D<br><span style=\"color:#5c6a82\">— "+esc(qt[1])+"</span>";
+  $("gQuote").innerHTML="\u201C"+esc(qt[0])+"\u201D<br><span style=\"color:#5c6a82\">— "+esc(qt[1])+"</span>"+(G.trades?'<br><span style="color:#5c6a82">You traded with the herd '+Math.round(G.withSwarm/G.trades*100)+"% of the time.</span>":"");
   G.pendScore={score,day:G.day};
   const q=HS.length<5||score>HS[HS.length-1].score;
   $("hsEnter").style.display=q?"block":"none";
@@ -899,9 +911,25 @@ function endRun(title,win){
 let COACH=0;try{if(localStorage.getItem("massswarm_seen"))COACH=2;}catch(e){}
 
 /* ───────── position ───────── */
+function coach(dpl){
+  const now=performance.now();if(now-G.noteT<8000)return;
+  const lv=G.entryLev,pct=Math.abs(dpl*100).toFixed(1);
+  let msg=null;
+  if(dpl<=-.05&&lv>=3)msg="LESSON: "+lv+"x turned a small move into a -"+pct+"% hit";
+  else if(dpl<=-.03&&G.entryBias>=.75&&G.entryDir>0)msg="LESSON: crowded trade — "+Math.round(G.entryBias*100)+"% were already long when you bought";
+  else if(dpl>=.035&&G.entryDir<0&&G.entryBias>=.75)msg="FADE PAID: you shorted a "+Math.round(G.entryBias*100)+"%-long herd";
+  else if(dpl<=-.04&&G.pat&&G.pat.def.id==="range")msg="LESSON: mid-range entries have no edge — trade the edges";
+  else if(dpl>=.04&&lv<=2)msg="CLEAN: modest leverage, real gain — that's the craft";
+  if(msg){G.noteT=now;toast(msg,2800);}
+}
 function closePosition(){
   if(!G.dir)return;
+  const dpl=(G.equity-G.entryEq)/Math.max(1,G.entryEq);
+  G.trades++;if(dpl>0)G.wins++;G.levSum+=G.entryLev;
+  if((G.entryDir>0)===(G.entryBias>.5))G.withSwarm++;
   G.dir=0;
+  if(dpl<=-.07&&G.cool<=0){G.cool=10;toast("BIG HIT — leverage cooled to 1x for 10s",2400);}
+  coach(dpl);
   syncHud();
   if(COACH===1){COACH=2;$("hint").textContent="hold a button · let go = wait";
     try{localStorage.setItem("massswarm_seen","1");}catch(e){}
@@ -909,9 +937,13 @@ function closePosition(){
 }
 
 /* ───────── input ───────── */
-function setLev(l){G.lev=l;document.querySelectorAll("#levseg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===l));syncHud();}
+function setLev(l){if(G.pace==="beg"&&l>2){l=2;toast("Beginner pace caps leverage at 2x",1600);}
+  G.lev=l;document.querySelectorAll("#levseg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===l));syncHud();}
 document.querySelectorAll("#levseg button").forEach(b=>b.addEventListener("click",()=>setLev(+b.dataset.l)));
-function openPos(dir){if(!G.running||G.over||G.freeze>0)return;G.dir=dir;G.posEntry=G.price;syncHud();
+function openPos(dir){if(!G.running||G.over||G.freeze>0)return;G.dir=dir;G.posEntry=G.price;
+  G.entryEq=G.equity;G.entryLev=G.cool>0?1:G.lev;G.entryBias=G.bias;G.entryDir=dir;
+  pluck(440,.07,.04);
+  syncHud();
   if(COACH===0){COACH=1;$("buyBtn").classList.remove("pulse");$("hint").textContent="let go = take the win / cut the loss";}}
 function up(){if(G.dir)closePosition();}
 function bindHold(id,dir){const b=$(id);
@@ -938,8 +970,8 @@ addEventListener("keydown",e=>{
   if(e.key==="1")setLev(1);if(e.key==="2")setLev(2);if(e.key==="3"||e.key==="4"||e.key==="5")setLev(5);
 });
 addEventListener("keyup",e=>{if(e.code==="Space"||e.key==="s"||e.key==="S")up();});
-$("startBtn").addEventListener("click",()=>{$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
-  if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}
+$("startBtn").addEventListener("click",()=>{G.mode="classic";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
+  if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";if(G.pace==="beg")setTimeout(()=>toast("BEGINNER pace is on — slower market, 2x max. Change it in help & settings.",3000),2600);}
   toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
 $("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);});
 
@@ -948,9 +980,9 @@ function syncHud(){
   $("hEq").textContent=fmt(G.equity);
   $("hEq").style.color=G.equity>=10000?"var(--up)":(G.equity>4000?"var(--txt)":"var(--down)");
   $("hPeak").textContent="peak "+fmt(G.peak)+" · "+bestLine();
-  $("hDay").textContent=Math.min(12,G.day)+"/12";
-  $("hSwarm").textContent=G.swarm.length+" traders";
-  $("hLev").textContent=G.lev+"x · "+(G.dir>0?"LONG":G.dir<0?"SHORT":"waiting");
+  $("hDay").textContent=G.mode==="surv"?("L"+G.day):Math.min(12,G.day)+"/12";
+  $("hSwarm").textContent=G.swarm.length+" traders · "+Math.round(G.bias*100)+"% long";
+  $("hLev").textContent=(G.cool>0?"1x · cooling":G.lev+"x · "+(G.dir>0?"LONG":G.dir<0?"SHORT":"waiting"));
   $("hLev").style.color=G.dir>0?"var(--up)":G.dir<0?"var(--down)":"var(--mut)";
 }
 
@@ -959,11 +991,12 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   tickAcc+=dt;
-  while(tickAcc>0.09){tickAcc-=0.09;if(!G.attract)marketTick();}
+  const TKI=G.pace==="beg"?0.135:0.09;
+  while(tickAcc>TKI){tickAcc-=TKI;if(!G.attract)marketTick();}
   if(G.running&&!G.over){
     G.dayT+=dt;
     if(G.dayT>=45){G.dayT=0;G.day++;
-      if(G.day>12){closingBell();}
+      if(G.mode==="classic"&&G.day>12){closingBell();}
       else{G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
     }
     $("dayBar").style.width=(G.dayT/45*100).toFixed(1)+"%";
@@ -975,6 +1008,7 @@ function frame(now){
     }
     $("hGoal").textContent="L"+Math.min(12,G.day)+" · "+goalText();
     if(G.freeze>0)G.freeze-=dt;
+    if(G.cool>0)G.cool-=dt;
   }
   draw(dt);
   requestAnimationFrame(frame);
@@ -1112,11 +1146,13 @@ function draw(dt){
   const held=G.dir!==0;
   const tx=held?tipX-6:W*.12, ty=held?tipY:H*.58;
   const sp=(held?G.lev:1.5)*.9+1.1;
+  let si=0;
   for(const s of G.swarm){
     s.vx+=((tx+(Math.random()*60-30))-s.x)*.015*sp;
     s.vy+=((ty+(Math.random()*44-22))-s.y)*.015*sp;
     s.vx*=.92;s.vy*=.92;s.x+=s.vx;s.y+=s.vy;
-    cx.fillStyle=G.dir<0?"#FF5A4E":(G.dir>0?"#2EE07C":"#59B8FF");
+    cx.fillStyle=G.dir<0?"#FF5A4E":(G.dir>0?"#2EE07C":(si<G.swarm.length*G.bias?"rgba(46,224,124,.85)":"rgba(255,90,78,.85)"));
+    si++;
     cx.globalAlpha=.9;
     cx.beginPath();cx.arc(s.x,s.y,s.r,0,7);cx.fill();
   }
@@ -1578,6 +1614,10 @@ $("lbClose").addEventListener("click",()=>{$("lbOvl").hidden=true;});
 $("dGuide").addEventListener("click",openGuide);
 $("homeGuide").addEventListener("click",openGuide);
 $("moreBtn").addEventListener("click",()=>{const w2=$("moreWrap");w2.style.display=w2.style.display==="none"?"block":"none";});
+$("mSurv").addEventListener("click",()=>{G.mode="surv";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
+$("mDaily").addEventListener("click",startDaily);
+$("mDrill").addEventListener("click",()=>{DU.on=false;DL.on=false;$("dSolo").style.display="flex";$("dDuel").style.display="none";$("dDaily").style.display="none";$("startOvl").hidden=true;$("drillOvl").hidden=false;nextDrill();});
+$("mDuel").addEventListener("click",()=>{$("startOvl").hidden=true;$("h2hOvl").hidden=false;$("joinRow").style.display="none";$("joinErr").style.display="none";});
 
 /* ───────── day-end BONUS CHART ───────── */
 function clearCall(){}
@@ -1628,6 +1668,17 @@ setScen(G.scen);
 document.querySelectorAll("#themeseg button").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.t)));
 let TH0="dark";try{if(localStorage.getItem("massswarm_theme")==="light")TH0="light";}catch(e){}
 applyTheme(TH0);
+function setPace(p2){G.pace=p2;document.querySelectorAll("#paceseg button").forEach(b=>b.classList.toggle("on",b.dataset.p===p2));
+  if(p2==="beg"&&G.lev>2)setLev(2);
+  try{localStorage.setItem("massswarm_pace",p2);}catch(e){}}
+document.querySelectorAll("#paceseg button").forEach(b=>b.addEventListener("click",()=>setPace(b.dataset.p)));
+let P0="normal";
+try{
+  const pv=localStorage.getItem("massswarm_pace");
+  if(pv==="beg"||pv==="normal")P0=pv;
+  else if(!localStorage.getItem("massswarm_seen"))P0="beg";
+}catch(e){}
+setPace(P0);
 function sndLabel(){$("sndChip").textContent=SND.on?"♪ ON":"♪ OFF";$("sndChip").style.color=SND.on?"var(--acc)":"var(--mut)";}
 $("sndChip").addEventListener("click",()=>{SND.on=!SND.on;try{localStorage.setItem("massswarm_snd",JSON.stringify(SND.on));}catch(e){}sndInit();sndLabel();if(SND.on)SFX.call();});
 $("sndChip").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("sndChip").click();}});
