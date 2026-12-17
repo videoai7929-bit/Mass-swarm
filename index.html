@@ -14,6 +14,7 @@
   --display:'Rajdhani',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
   color-scheme:dark;
 }
+[data-theme="soft"]{--bg:#0E1420;--panel:#161F30F0;--line:#2A3850;--txt:#E9EFF8;--mut:#93A5BD;--cell:#131B2A;--alt:#1D2940;--shortbg:#33201C;--ovl:#0E1420D9}
 [data-theme="light"]{--bg:#F5F7FB;--panel:#FFFFFFF2;--line:#D8E0EC;--txt:#17212F;--mut:#5B6B82;--cell:#FFFFFF;--alt:#E7EDF5;--shortbg:#FBE9E6;--ovl:#E9EEF5E0;color-scheme:light}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -102,6 +103,9 @@ h1 em{font-style:normal;color:var(--up)}
 .lnk:hover{color:var(--acc)}
 .lvlb{font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:1px;border:1px solid var(--line);border-radius:9px;padding:5px 11px;color:#2a3348}
 .lvlb.on{color:var(--up);border-color:var(--up);box-shadow:0 0 8px rgba(46,224,124,.3)}
+.chbtn{font-size:24px;background:var(--cell);border:1px solid var(--line);border-radius:12px;padding:6px 8px;cursor:pointer;line-height:1}
+.chbtn.on{border-color:var(--up);box-shadow:0 0 10px rgba(46,224,124,.35)}
+.avapop{animation:eqpop .5s}
 .tradebtns{display:flex;gap:10px}
 .tbtn{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:2px;padding:16px 22px;border-radius:16px;border:1px solid var(--line);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .tbtn.buy{background:var(--up);color:#06251a;border-color:var(--up)}
@@ -146,6 +150,8 @@ h1 em{font-style:normal;color:var(--up)}
 
 <div id="liveChip" role="button" tabindex="0" aria-label="Toggle live Bitcoin mode">SIM</div>
 
+<div id="ava" style="position:absolute;left:14px;bottom:104px;z-index:5;display:none;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 11px"><span id="avC" style="font-size:30px;line-height:1">🤖</span><span id="avM" style="font-size:20px;line-height:1">🙂</span></div>
+
 <div class="dock">
   <div class="levseg" id="levseg" role="group" aria-label="Leverage">
     <button data-l="1" class="on">1x</button><button data-l="2">2x</button><button data-l="5">5x</button>
@@ -173,6 +179,8 @@ h1 em{font-style:normal;color:var(--up)}
     </div>
     <button class="bigbtn pulse" id="startBtn">PLAY</button>
     <div class="levseg mini" id="paceHome" style="margin:10px auto 0;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal">PRO</button></div>
+    <div style="margin-top:10px;font-size:10px;letter-spacing:2px;color:var(--mut)">YOUR TRADER</div>
+    <div id="charRow" style="display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap"></div>
     <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
     <div class="linkrow">
       <button class="lnk" id="homeGuide">pattern guide</button><i>·</i>
@@ -182,7 +190,7 @@ h1 em{font-style:normal;color:var(--up)}
     <div style="margin-top:14px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">PACE — how fast the market moves</div>
     <div class="levseg mini" id="paceseg" style="margin-top:6px;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal" class="on">PRO</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">LIGHTING</div>
-    <div class="levseg mini" id="themeseg" style="margin-top:6px;justify-content:center"><button data-t="dark" class="on">DARK</button><button data-t="light">LIGHT</button></div>
+    <div class="levseg mini" id="themeseg" style="margin-top:6px;justify-content:center"><button data-t="dark" class="on">DARK</button><button data-t="soft">SOFT</button><button data-t="light">LIGHT</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">MARKET MOOD — trap density</div>
     <div class="levseg mini" id="diffseg" style="margin-top:6px;justify-content:center"><button data-d="calm">CALM</button><button data-d="normal" class="on">NORMAL</button><button data-d="sharks">SHARKS</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">SCENARIO — practice a market type</div>
@@ -316,11 +324,14 @@ function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=inne
 addEventListener("resize",()=>{resize();if(!$("drillOvl").hidden&&DR.ser.length)drawDrill();});resize();
 let CV={bg:"#07090F",grid:"#131a2a",axis:"#7a8ca8",pane:"rgba(16,20,31,.7)",paneLine:"#1E2638",label:"#8EA0B8",cell:"#0c1120"};
 function applyTheme(t){
-  document.body.dataset.theme=t==="light"?"light":"";
+  if(t!=="light"&&t!=="soft")t="dark";
+  document.body.dataset.theme=t==="dark"?"":t;
   CV=t==="light"
     ?{bg:"#F5F7FB",grid:"#E2E8F2",axis:"#5B6B82",pane:"rgba(255,255,255,.82)",paneLine:"#D8E0EC",label:"#5B6B82",cell:"#FFFFFF"}
+    :t==="soft"
+    ?{bg:"#0E1420",grid:"#1C2638",axis:"#8CA0BC",pane:"rgba(22,31,48,.78)",paneLine:"#2A3850",label:"#93A5BD",cell:"#131B2A"}
     :{bg:"#07090F",grid:"#131a2a",axis:"#7a8ca8",pane:"rgba(16,20,31,.7)",paneLine:"#1E2638",label:"#8EA0B8",cell:"#0c1120"};
-  try{localStorage.setItem("massswarm_theme",t==="light"?"light":"dark");}catch(e){}
+  try{localStorage.setItem("massswarm_theme",t);}catch(e){}
   document.querySelectorAll("#themeseg button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
   const dOvl=document.getElementById("drillOvl");
   if(dOvl&&!dOvl.hidden&&DR.ser.length)drawDrill();
@@ -382,6 +393,7 @@ const SFX={
   blowup(){noiseHit(.45,.2);pluck(65,1.0,.18);pluck(49,1.1,.13,.12);},
   frenzy(){pluck(392,.14,.09);pluck(392,.14,.09,.18);},
   day(){pluck(659,.25,.08);pluck(880,.4,.08,.1);},
+  cash(){pluck(1318,.1,.1);pluck(1760,.26,.11,.07);},
   club(){pluck(523,.3,.11);pluck(659,.3,.11,.1);pluck(784,.3,.11,.2);pluck(1047,.6,.13,.3);}
 };
 
@@ -482,9 +494,24 @@ let LVLBEST=0;try{LVLBEST=Math.min(3,Math.max(0,+localStorage.getItem("massswarm
 function levelUp(n){
   G.lvl=n;
   if(n>LVLBEST){LVLBEST=n;try{localStorage.setItem("massswarm_lvlbest",String(n));}catch(e){}}
-  G.flashG=.9;SFX.club();
+  G.flashG=.9;SFX.club();setMood("🥳",2500);
   toast(n===1?"GOAL 1 CLEAR · +20% ✓ — next: +30%":n===2?"GOAL 2 CLEAR · +30% ✓ — now KEEP $12k+ for a full level":"GOAL 3 CLEAR ★ YOU KEPT IT — all goals done",3200);
   syncHud();
+}
+const CHARS=["🤖","🧑🏻‍💼","🧑🏽‍💼","🧑🏿‍💼","👩🏻‍💼","👩🏽‍💼","👩🏿‍💼","🦈"];
+let MYCHAR="🤖";try{const cv2=localStorage.getItem("massswarm_char");if(cv2&&CHARS.includes(cv2))MYCHAR=cv2;}catch(e){}
+function setChar(c){MYCHAR=c;try{localStorage.setItem("massswarm_char",c);}catch(e){}
+  $("avC").textContent=c;
+  document.querySelectorAll("#charRow .chbtn").forEach(b=>b.classList.toggle("on",b.dataset.c===c));}
+(function(){const r=$("charRow");
+  r.innerHTML=CHARS.map(c=>'<button class="chbtn" data-c="'+c+'">'+c+"</button>").join("");
+  r.querySelectorAll(".chbtn").forEach(b=>b.addEventListener("click",()=>setChar(b.dataset.c)));
+  setChar(MYCHAR);})();
+const AV={until:0};
+function setMoodIdle(m){if($("avM").textContent!==m)$("avM").textContent=m;}
+function setMood(m,ms){
+  $("avM").textContent=m;AV.until=performance.now()+(ms||1200);
+  const a=$("ava");a.classList.remove("avapop");void a.offsetWidth;a.classList.add("avapop");
 }
 function rankOf(){
   const acc=DR.n?DR.c/DR.n:0;
@@ -792,7 +819,7 @@ function pickPattern(first){
   const wof=p=>(p.w||2)*(TRAPPY[p.id]?(DIFFW[G.diff]||1):1)*((SCENW[G.scen]||{})[p.id]||1);
   const tot=pool.reduce((t,p)=>t+wof(p),0);let r=Math.random()*tot,def=pool[0];
   for(const p of pool){r-=wof(p);if(r<=0){def=p;break;}}
-  const a={def,t:0,rev:false};def.init(a);a.dur=def.dur();
+  const a={def,t:0,rev:false};def.init(a);a.dur=def.dur()*1.6;
   G.pat=a;G.chasedThis=false;
   setupCall(first);
   chipShow();
@@ -821,8 +848,8 @@ function marketTick(){
     else if(Math.random()<.02)G.burst=6+Math.floor(Math.random()*9);
     G.bias=Math.min(.95,Math.max(.05,G.bias+((G.mom>0?.72:.28)-G.bias)*.03+(Math.random()-.5)*.02));
     d+=(G.bias-.5)*.0014;
-    if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();}}
-    else if(G.bias<.12&&Math.random()<.005){d+=.012+Math.random()*.008;G.bias=.45;if(G.running&&!G.over){toast("SHORT SQUEEZE — the bears got run over",2200);SFX.bad();}}
+    if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();if(G.dir>0)setMood("🥴",2500);}}
+    else if(G.bias<.12&&Math.random()<.005){d+=.012+Math.random()*.008;G.bias=.45;if(G.running&&!G.over){toast("SHORT SQUEEZE — the bears got run over",2200);SFX.bad();if(G.dir<0)setMood("🥴",2500);}}
   }
   if(trapBar&&G.dir>0)G.chasedThis=true;
   G.prev=G.price;
@@ -862,12 +889,14 @@ function marginCall(){
   const n=Math.floor(G.swarm.length*.4);
   for(let i=0;i<n;i++){const s=G.swarm.pop();if(s){s.vx=(Math.random()*2-1)*9;s.vy=-4-Math.random()*6;s.t=1;G.cull.push(s);}}
   G.shake=REDUCED?0:16;G.flash=.9;
+  setMood("😱",3000);
   toast("MARGIN CALL — "+n+" traders liquidated",2600);
   syncHud();
 }
 function blowup(){
   G.over=true;G.dir=0;
   G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();
+  setMood("😭",4000);
   toast("ACCOUNT ZERO",1200);
   setTimeout(()=>endRun("ACCOUNT ZERO — THE MARKET ATE IT"),900);
 }
@@ -929,6 +958,10 @@ function closePosition(){
   G.trades++;if(dpl>0)G.wins++;G.levSum+=G.entryLev;
   if((G.entryDir>0)===(G.entryBias>.5))G.withSwarm++;
   G.dir=0;
+  if(dpl>=.005)SFX.cash();else if(dpl<=-.02)pluck(160,.2,.07);
+  if(dpl>=.02){G.flashG=Math.max(G.flashG,.35);
+    for(let i=0;i<10;i++)G.sparks.push({x:(G.tipX||W*.6),y:(G.tipY||H*.4),vx:(Math.random()*2-1)*4,vy:-2-Math.random()*4,t:1});}
+  if(dpl>=.04)setMood("🤑",2200);else if(dpl<=-.05)setMood("😖",2200);
   if(dpl<=-.07&&G.cool<=0){G.cool=10;toast("BIG HIT — leverage cooled to 1x for 10s",2400);}
   coach(dpl);
   syncHud();
@@ -942,7 +975,7 @@ function setLev(l){if(G.pace==="beg"&&l>2){l=2;toast("Beginner pace caps leverag
   G.lev=l;document.querySelectorAll("#levseg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===l));syncHud();}
 document.querySelectorAll("#levseg button").forEach(b=>b.addEventListener("click",()=>setLev(+b.dataset.l)));
 function openPos(dir){if(!G.running||G.over||G.freeze>0)return;G.dir=dir;G.posEntry=G.price;
-  G.entryEq=G.equity;G.entryLev=G.cool>0?1:G.lev;G.entryBias=G.bias;G.entryDir=dir;
+  G.entryEq=G.equity;G.entryLev=G.cool>0?1:G.lev;G.entryBias=G.bias;G.entryDir=dir;G.plStep=0;
   pluck(440,.07,.04);
   syncHud();
   if(COACH===0){COACH=1;$("buyBtn").classList.remove("pulse");$("hint").textContent="let go = take the win / cut the loss";}}
@@ -971,7 +1004,7 @@ addEventListener("keydown",e=>{
   if(e.key==="1")setLev(1);if(e.key==="2")setLev(2);if(e.key==="3"||e.key==="4"||e.key==="5")setLev(5);
 });
 addEventListener("keyup",e=>{if(e.code==="Space"||e.key==="s"||e.key==="S")up();});
-$("startBtn").addEventListener("click",()=>{G.mode="classic";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
+$("startBtn").addEventListener("click",()=>{G.mode="classic";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
   if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";if(G.pace==="beg")setTimeout(()=>toast("BEGINNER pace is on — slower market, 2x max. Change it in help & settings.",3000),2600);}
   toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
 $("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);});
@@ -1010,6 +1043,14 @@ function frame(now){
     $("hGoal").textContent="L"+Math.min(12,G.day)+" · "+goalText();
     if(G.freeze>0)G.freeze-=dt;
     if(G.cool>0)G.cool-=dt;
+    if(G.dir){
+      const stp=Math.floor((G.price-G.posEntry)/G.posEntry*(G.cool>0?1:G.lev)*G.dir*100);
+      if(stp>(G.plStep||0)&&stp>0){G.plStep=stp;pluck(620+Math.min(8,stp)*70,.06,.05);}
+    }
+    if(performance.now()>AV.until){
+      const pl2=G.dir?((G.price-G.posEntry)/G.posEntry*G.lev*G.dir):0;
+      setMoodIdle(G.dir?(pl2>=.01?"🤩":pl2<=-.01?"😬":"🙂"):(G.equity>=12000?"😎":G.equity<7000?"😟":"🙂"));
+    }
   }
   draw(dt);
   requestAnimationFrame(frame);
@@ -1046,7 +1087,7 @@ function draw(dt){
   for(let i=1;i<win.length;i++){
     const up=win[i]>=win[i-1];
     cx.strokeStyle=up?"#2EE07C":"#FF5A4E";cx.lineWidth=2;
-    cx.shadowColor=cx.strokeStyle;cx.shadowBlur=REDUCED?0:6;
+    cx.shadowColor=cx.strokeStyle;cx.shadowBlur=REDUCED?0:3;
     cx.beginPath();cx.moveTo(X(i-1),Y(win[i-1]));cx.lineTo(X(i),Y(win[i]));cx.stroke();
   }
   cx.shadowBlur=0;
@@ -1065,7 +1106,7 @@ function draw(dt){
   cx.strokeStyle="#C9A2FF";cx.lineWidth=1.3;cx.beginPath();let began=false;
   for(let i=0;i<WL;i++){const sv=smaWin[i];if(sv==null)continue;const x=X(i),y=Y(sv);if(!began){cx.moveTo(x,y);began=true;}else cx.lineTo(x,y);}
   if(began)cx.stroke();
-  cx.lineWidth=1;cx.strokeStyle="rgba(201,162,255,.33)";
+  cx.lineWidth=1;cx.strokeStyle="rgba(201,162,255,.2)";
   const bbU=[],bbL=[];
   for(let i=0;i<WL;i++){const gi=G.series.length-WL+i;
     if(gi<19){bbU.push(null);bbL.push(null);continue;}
@@ -1231,6 +1272,7 @@ function drillStats(){
   $("dScore").textContent=DR.n?(DR.c+"/"+DR.n+" · "+Math.round(DR.c/DR.n*100)+"%"):"0/0 · —";
 }
 function homeStats(){
+  const av=$("ava");if(av)av.style.display="none";
   $("sBest").textContent=G.best?G.best.score.toLocaleString():"—";
   $("sAcc2").textContent=DR.n?Math.round(DR.c/DR.n*100)+"%":"—";
   for(let i=1;i<=3;i++){const el=$("lb"+i);if(el)el.classList.toggle("on",LVLBEST>=i);}
@@ -1615,7 +1657,7 @@ $("lbClose").addEventListener("click",()=>{$("lbOvl").hidden=true;});
 $("dGuide").addEventListener("click",openGuide);
 $("homeGuide").addEventListener("click",openGuide);
 $("moreBtn").addEventListener("click",()=>{const w2=$("moreWrap");w2.style.display=w2.style.display==="none"?"block":"none";});
-$("mSurv").addEventListener("click",()=>{G.mode="surv";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
+$("mSurv").addEventListener("click",()=>{G.mode="surv";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
 $("mDaily").addEventListener("click",startDaily);
 $("mDrill").addEventListener("click",()=>{DU.on=false;DL.on=false;$("dSolo").style.display="flex";$("dDuel").style.display="none";$("dDaily").style.display="none";$("startOvl").hidden=true;$("drillOvl").hidden=false;nextDrill();});
 $("mDuel").addEventListener("click",()=>{$("startOvl").hidden=true;$("h2hOvl").hidden=false;$("joinRow").style.display="none";$("joinErr").style.display="none";});
@@ -1667,7 +1709,7 @@ function setScen(d2){G.scen=d2;document.querySelectorAll("#scenseg button").forE
 document.querySelectorAll("#scenseg button").forEach(b=>b.addEventListener("click",()=>setScen(b.dataset.s)));
 setScen(G.scen);
 document.querySelectorAll("#themeseg button").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.t)));
-let TH0="dark";try{if(localStorage.getItem("massswarm_theme")==="light")TH0="light";}catch(e){}
+let TH0="dark";try{const tv=localStorage.getItem("massswarm_theme");if(tv==="light"||tv==="soft")TH0=tv;}catch(e){}
 applyTheme(TH0);
 function setPace(p2){G.pace=p2;document.querySelectorAll("#paceseg button,#paceHome button").forEach(b=>b.classList.toggle("on",b.dataset.p===p2));
   if(p2==="beg"&&G.lev>2)setLev(2);
