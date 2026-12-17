@@ -106,6 +106,18 @@ h1 em{font-style:normal;color:var(--up)}
 .chbtn{background:var(--cell);border:1px solid var(--line);border-radius:12px;padding:3px;cursor:pointer;line-height:0}
 .chbtn.on{border-color:var(--up);box-shadow:0 0 10px rgba(46,224,124,.35)}
 .avapop{animation:eqpop .5s}
+#ava{animation:wander 34s ease-in-out infinite alternate}
+@keyframes wander{0%{left:14px}100%{left:34vw}}
+#compBody{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px;animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+#ava.hop #compBody{animation:hopA .6s ease}
+@keyframes hopA{30%{transform:translateY(-24px)}60%{transform:translateY(0)}82%{transform:translateY(-9px)}}
+#ava.slump #compBody{animation:slumpA 1.1s ease}
+@keyframes slumpA{40%{transform:translateY(9px) rotate(-8deg)}}
+#speech{max-width:250px;background:var(--panel);border:1px solid var(--acc);border-radius:12px;border-bottom-left-radius:3px;padding:8px 11px;font-size:12.5px;line-height:1.5;margin-bottom:7px;color:var(--txt)}
+.chbtn .lk{display:block;font-size:7.5px;letter-spacing:1px;color:var(--mut);line-height:1.2;padding-top:2px;font-family:var(--mono)}
+.chbtn.lock svg{filter:grayscale(1) brightness(.45)}
+.chbtn:disabled{cursor:default}
 .tsub{display:block;font-size:10px;letter-spacing:2px;opacity:.8;font-weight:600;margin-bottom:2px}
 #tutOvl{background:rgba(7,9,15,.55);backdrop-filter:none;pointer-events:none}
 #tutOvl .card{pointer-events:auto;max-width:400px}
@@ -160,7 +172,10 @@ h1 em{font-style:normal;color:var(--up)}
 
 <div id="liveChip" role="button" tabindex="0" aria-label="Toggle live Bitcoin mode">SIM</div>
 
-<div id="ava" style="position:absolute;left:14px;bottom:104px;z-index:5;display:none;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px"><span id="avC" style="display:block;line-height:0"></span></div>
+<div id="ava" style="position:absolute;left:14px;bottom:104px;z-index:6;display:none;flex-direction:column;align-items:flex-start;pointer-events:none">
+  <div id="speech" hidden></div>
+  <div id="compBody"><span id="avC" style="display:block;line-height:0"></span></div>
+</div>
 
 <div class="dock">
   <div class="levseg" id="levseg" role="group" aria-label="Leverage">
@@ -180,6 +195,7 @@ h1 em{font-style:normal;color:var(--up)}
     <h1>MASS <em>SWARM</em></h1>
     <div class="tag">A game that teaches you to read the market.</div>
     <div id="rankLine" style="margin-top:8px;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:3px;color:var(--mut)">RANK · ROOKIE</div>
+    <div style="height:3px;background:var(--line);border-radius:2px;margin:6px 26px 0"><div id="rankBar" style="height:100%;width:0;background:var(--up);border-radius:2px"></div></div>
     <div class="stats" style="margin:14px 0 4px">
       <div><div class="k">BEST SCORE</div><div class="v" id="sBest">—</div></div>
       <div><div class="k">CHARTS NAMED</div><div class="v" id="sAcc2">—</div></div>
@@ -190,7 +206,7 @@ h1 em{font-style:normal;color:var(--up)}
     <button class="bigbtn" id="contBtn" style="display:none;background:var(--acc)">CONTINUE</button>
     <button class="bigbtn pulse" id="startBtn">PLAY</button>
     <div class="levseg mini" id="paceHome" style="margin:10px auto 0;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal">PRO</button></div>
-    <div style="margin-top:10px;font-size:10px;letter-spacing:2px;color:var(--mut)">YOUR TRADER</div>
+    <div style="margin-top:10px;font-size:10px;letter-spacing:2px;color:var(--mut)">YOUR CREW — UNLOCK BY RANK</div>
     <div id="charRow" style="display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap"></div>
     <button class="bigbtn alt" id="howBtn" style="margin-top:12px;font-size:15px;padding:12px">HOW TO PLAY · 30 SECONDS</button>
     <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mFund">funded</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
@@ -214,7 +230,7 @@ h1 em{font-style:normal;color:var(--up)}
       <b>LEVERAGE</b> (1–5x) multiplies wins and losses. Big leverage, fast margin calls.<br>
       Every entry pays a small <b>fee</b> (×leverage) — overtrading bleeds you dry.<br>
       Clear the <b>GOALS</b>: grow +20%, then +30%, then hold it. Badges save forever.<br>
-      <b>FUNDED</b> mode: hit every level's rising equity target or you're cut — 25% drawdown ends it instantly.<br>
+      <b>FUNDED</b> mode: hit every level's rising equity target or you're cut — 22% drawdown ends it instantly.<br>
       Runs <b>auto-save</b> — leave anytime, hit CONTINUE when you're back.<br>
       Amber volume means someone is setting a <b>trap</b>. Don't chase it.<br>
       The tag top-left names what the market is doing — tap it to learn every pattern.<br>
@@ -508,7 +524,7 @@ const G={
   pat:null,
   equity:10000,peak:10000,maxDD:0,
   dir:0,posEntry:0,lev:1,
-  mvol:1,dvol:1,mom:0,burst:0,lvl:0,keepT:0,mode:"classic",pace:"normal",bias:.5,entryBias:.5,entryEq:10000,entryLev:1,entryDir:0,trades:0,wins:0,levSum:0,withSwarm:0,cool:0,noteT:0,runHi:0,runLo:0,hiT:0,loT:0,atr:null,atrA:[],scen:"free",ind:"rsi",e12:null,e26:null,sig:null,macdA:[],sigA:[],
+  mvol:1,dvol:1,mom:0,burst:0,quiet:0,lvl:0,keepT:0,mode:"classic",pace:"normal",bias:.5,entryBias:.5,entryEq:10000,entryLev:1,entryDir:0,trades:0,wins:0,levSum:0,withSwarm:0,cool:0,noteT:0,runHi:0,runLo:0,hiT:0,loT:0,atr:null,atrA:[],scen:"free",ind:"rsi",e12:null,e26:null,sig:null,macdA:[],sigA:[],
   day:1,dayT:0,
   swarm:[],cull:[],
   rebuilds:0,traps:0,chasedThis:false,events:0,reads:0,call:null,diff:"normal",sparks:[],tipX:0,tipY:0,flashG:0,
@@ -533,7 +549,10 @@ const CHARS=[
  {id:"lily",accent:"#FF7AA2",skin:"#F6D7B8",hair:"#FF7AA2",outfit:"#2A3348"},
  {id:"maya",accent:"#2EE07C",skin:"#B97B4B",hair:"#241A12",outfit:"#1C6E55"},
  {id:"rex",accent:"#FFD75E",skin:"#E8B88F",hair:"#C8CDD6",outfit:"#30415E"},
- {id:"finn",accent:"#4FD8C4"}
+ {id:"finn",accent:"#4FD8C4"},
+ {id:"whale",accent:"#5B8DD6"},
+ {id:"rexg",accent:"#FFD75E",skin:"#E8B88F",hair:"#C8CDD6",outfit:"#6B5513"},
+ {id:"goat",accent:"#FFD75E"}
 ];
 function faceSVG(m){
   const dot=x=>'<circle cx="'+x+'" cy="34" r="2.4" fill="#141821"/>';
@@ -574,6 +593,21 @@ function avatarSVG(id,m,size){
      +'<path d="M25 43 Q40 54 55 43 L55 49 Q40 60 25 49 Z" fill="#EAF6F4"/>'
      +'<path d="M28 46 l3 4 3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4" stroke="#4FA8A0" stroke-width="1.4" fill="none"/>'
      +faceSVG(m);
+  }else if(c.id==="whale"){
+    body='<path d="M14 80 Q40 62 66 80 Z" fill="#2A5B8F"/>'
+     +'<path d="M40 5 q-2 8 0 13 M34 9 q0 5 4 9 M46 9 q0 5 -4 9" stroke="#8FD0FF" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+     +'<circle cx="40" cy="38" r="20" fill="#5B8DD6"/>'
+     +'<path d="M24 44 Q40 56 56 44 L56 50 Q40 62 24 50 Z" fill="#CFE6FF"/>'
+     +'<path d="M58 24 q10 -2 12 6 q-8 4 -14 0 Z" fill="#5B8DD6"/>'
+     +faceSVG(m);
+  }else if(c.id==="goat"){
+    body='<path d="M14 80 Q40 62 66 80 Z" fill="#8A6D1F"/>'
+     +'<path d="M24 20 Q14 8 20 2 Q28 6 30 16 Z" fill="#C8CDD6"/><path d="M56 20 Q66 8 60 2 Q52 6 50 16 Z" fill="#C8CDD6"/>'
+     +'<circle cx="40" cy="38" r="18" fill="#E8E4DC"/>'
+     +'<path d="M20 34 q-5 2 -4 7 q5 1 7 -3 Z M60 34 q5 2 4 7 q-5 1 -7 -3 Z" fill="#D9D2C6"/>'
+     +'<path d="M34 52 q6 9 12 0 q-2 11 -6 11 q-4 0 -6 -11 Z" fill="#C8CDD6"/>'
+     +'<path d="M30 11 h20 l-3 -7 h-14 Z" fill="#FFD75E"/><rect x="28" y="10" width="24" height="3" rx="1.5" fill="#FFD75E"/>'
+     +faceSVG(m);
   }else{
     const hair={
       ace:'<path d="M23 30 q0 -14 17 -14 q17 0 17 14 l-4 -4 -3 4 -4 -5 -3 5 -4 -5 -3 5 -4 -4 -3 4 Z" fill="'+c.hair+'"/>',
@@ -581,7 +615,8 @@ function avatarSVG(id,m,size){
       zara:'<circle cx="27" cy="19" r="9" fill="'+c.hair+'"/><circle cx="53" cy="19" r="9" fill="'+c.hair+'"/><path d="M24 29 q16 -12 32 0 l0 5 q-16 -9 -32 0 Z" fill="'+c.hair+'"/><circle cx="23" cy="47" r="3" fill="none" stroke="#FFD75E" stroke-width="1.6"/><circle cx="57" cy="47" r="3" fill="none" stroke="#FFD75E" stroke-width="1.6"/>',
       lily:'<path d="M22 44 q-4 -28 18 -28 q22 0 18 28 l-6 -2 q2 -16 -12 -16 q-14 0 -12 16 Z" fill="'+c.hair+'"/>',
       maya:'<path d="M23 33 q-2 -17 17 -17 q19 0 17 17 q-3 -9 -17 -9 q-14 0 -17 9 Z" fill="'+c.hair+'"/><path d="M55 29 q9 10 5 25 l-6 -2 q4 -11 -2 -19 Z" fill="'+c.hair+'"/>',
-      rex:'<path d="M22 32 q0 -6 6 -8 l0 8 Z M58 32 q0 -6 -6 -8 l0 8 Z" fill="'+c.hair+'"/><path d="M28 44 q12 14 24 0 q0 13 -12 13 q-12 0 -12 -13 Z" fill="'+c.hair+'"/><circle cx="33" cy="34" r="5.4" fill="none" stroke="#8EA0B8" stroke-width="1.6"/><circle cx="47" cy="34" r="5.4" fill="none" stroke="#8EA0B8" stroke-width="1.6"/><path d="M38.4 34 h3.2" stroke="#8EA0B8" stroke-width="1.6"/>'
+      rex:'<path d="M22 32 q0 -6 6 -8 l0 8 Z M58 32 q0 -6 -6 -8 l0 8 Z" fill="'+c.hair+'"/><path d="M28 44 q12 14 24 0 q0 13 -12 13 q-12 0 -12 -13 Z" fill="'+c.hair+'"/><circle cx="33" cy="34" r="5.4" fill="none" stroke="#8EA0B8" stroke-width="1.6"/><circle cx="47" cy="34" r="5.4" fill="none" stroke="#8EA0B8" stroke-width="1.6"/><path d="M38.4 34 h3.2" stroke="#8EA0B8" stroke-width="1.6"/>',
+      rexg:'<path d="M22 32 q0 -6 6 -8 l0 8 Z M58 32 q0 -6 -6 -8 l0 8 Z" fill="'+c.hair+'"/><path d="M28 44 q12 14 24 0 q0 13 -12 13 q-12 0 -12 -13 Z" fill="'+c.hair+'"/><rect x="24" y="10" width="32" height="4" rx="2" fill="#141821"/><rect x="28" y="0" width="24" height="11" rx="2" fill="#141821"/><rect x="28" y="7" width="24" height="3" fill="#FFD75E"/><circle cx="47" cy="34" r="5.6" fill="none" stroke="#FFD75E" stroke-width="1.6"/><path d="M51 39 q4 6 2 12" stroke="#FFD75E" stroke-width="1.2" fill="none"/>'
     }[c.id]||"";
     body='<path d="M14 80 Q40 60 66 80 Z" fill="'+(c.outfit||"#2A3348")+'"/>'
      +'<circle cx="21" cy="37" r="3.4" fill="'+c.skin+'"/><circle cx="59" cy="37" r="3.4" fill="'+c.skin+'"/>'
@@ -590,30 +625,27 @@ function avatarSVG(id,m,size){
   }
   return '<svg viewBox="0 0 80 80" width="'+size+'" height="'+size+'" xmlns="http://www.w3.org/2000/svg">'+glow+body+'</svg>';
 }
-let MYCHAR="nova";try{const cv2=localStorage.getItem("massswarm_char");if(cv2&&CHARS.some(x=>x.id===cv2))MYCHAR=cv2;}catch(e){}
+const ROSTER=["ace","kai","zara","finn","whale","rexg","goat"];
+let COMPSEL=0;try{COMPSEL=Math.max(0,Math.min(6,(+localStorage.getItem("massswarm_comp"))||0));}catch(e){}
+let MYCHAR=ROSTER[0];
 const AV={until:0,mood:"calm"};
-function renderAva(){$("avC").innerHTML=avatarSVG(MYCHAR,AV.mood,54);}
-function setChar(c){MYCHAR=c;try{localStorage.setItem("massswarm_char",c);}catch(e){}
-  renderAva();
-  document.querySelectorAll("#charRow .chbtn").forEach(b=>b.classList.toggle("on",b.dataset.c===c));}
-(function(){const r=$("charRow");
-  r.innerHTML=CHARS.map(c=>'<button class="chbtn" data-c="'+c.id+'" aria-label="'+c.id+'">'+avatarSVG(c.id,"calm",42)+"</button>").join("");
-  r.querySelectorAll(".chbtn").forEach(b=>b.addEventListener("click",()=>setChar(b.dataset.c)));
-  setChar(MYCHAR);})();
+function renderAva(){$("avC").innerHTML=avatarSVG(MYCHAR,AV.mood,62);}
+function syncComp(){const cap=curTierIdx();if(COMPSEL>cap)COMPSEL=cap;MYCHAR=ROSTER[COMPSEL];renderAva();}
 function setMoodIdle(m){if(AV.mood!==m){AV.mood=m;renderAva();}}
 function setMood(m,ms){
   AV.mood=m;AV.until=performance.now()+(ms||1200);renderAva();
   const a=$("ava");a.classList.remove("avapop");void a.offsetWidth;a.classList.add("avapop");
 }
-function rankOf(){
-  const acc=DR.n?DR.c/DR.n:0;
-  if(LVLBEST>=3&&DR.n>=100&&acc>=.7)return "LEGEND";
-  if(LVLBEST>=3)return "PRO";
-  if(LVLBEST>=2&&DR.n>=50)return "SEASONED";
-  if(LVLBEST>=1||DR.n>=25)return "EXPERIENCED";
-  return "ROOKIE";
+let spkT=null;
+function speech(msg,ms){
+  const sp=$("speech");sp.textContent=msg;sp.hidden=false;
+  clearTimeout(spkT);spkT=setTimeout(()=>{sp.hidden=true;},ms||4800);
 }
-const RANKCOL={ROOKIE:"var(--mut)",EXPERIENCED:"var(--acc)",SEASONED:"#C9A2FF",PRO:"var(--up)",LEGEND:"var(--warn)"};
+const TIERS=[["ROOKIE",0,"var(--mut)"],["SEMI-PRO",5000,"var(--acc)"],["PRO",12000,"#C9A2FF"],["SHARK",20000,"#4FD8C4"],["WHALE",32000,"#5B8DD6"],["BILLIONAIRE",45000,"var(--warn)"],["SUPER GOAT",60000,"#FFD75E"]];
+function tierIdx(sc){let i=0;for(let k=0;k<TIERS.length;k++)if(sc>=TIERS[k][1])i=k;return i;}
+function curTierIdx(){return tierIdx(G.best?G.best.score:0);}
+function rankOf(){return TIERS[curTierIdx()][0];}
+const RANKCOL=new Proxy({},{get:(o,k)=>{const t=TIERS.find(t2=>t2[0]===k);return t?t[2]:"var(--mut)";}});
 function goalText(){
   if(G.mode==="funded"){const rq=10000*(1+.03*Math.min(12,G.day));return "TARGET L"+Math.min(12,G.day)+" · "+fmt(rq);}
   if(G.lvl>=3)return "★ ALL GOALS CLEAR";
@@ -626,7 +658,7 @@ function saveRun(){
   try{localStorage.setItem("massswarm_run",JSON.stringify({v:1,mode:G.mode,pace:G.pace,day:G.day,equity:G.equity,peak:G.peak,maxDD:G.maxDD,lvl:G.lvl,keepT:G.keepT,reads:G.reads,traps:G.traps,trades:G.trades,wins:G.wins,levSum:G.levSum,withSwarm:G.withSwarm,events:G.events,at:Date.now()}));}catch(e){}
 }
 function clearRun(){try{localStorage.removeItem("massswarm_run");}catch(e){}}
-function loadRun(){try{const r=JSON.parse(localStorage.getItem("massswarm_run")||"null");return (r&&r.v===1&&r.equity>1500)?r:null;}catch(e){return null;}}
+function loadRun(){try{const r=JSON.parse(localStorage.getItem("massswarm_run")||"null");return (r&&r.v===1&&r.equity>3200)?r:null;}catch(e){return null;}}
 function resumeRun(){
   const r=loadRun();if(!r)return;
   G.mode=(r.mode==="surv"||r.mode==="funded")?r.mode:"classic";
@@ -724,7 +756,7 @@ function reset(full){
   G.pat=null;pickPattern(true);
   G.equity=10000;G.peak=10000;G.maxDD=0;
   G.dir=0;G.lev=1;setLev(1);
-  G.mvol=1;G.dvol=1;G.mom=0;G.burst=0;G.lvl=0;G.keepT=0;G.bias=.5;G.trades=0;G.wins=0;G.levSum=0;G.withSwarm=0;G.cool=0;G.noteT=0;
+  G.mvol=1;G.dvol=1;G.mom=0;G.burst=0;G.quiet=0;G.lvl=0;G.keepT=0;G.bias=.5;G.trades=0;G.wins=0;G.levSum=0;G.withSwarm=0;G.cool=0;G.noteT=0;
   G.day=1;G.dayT=0;G.over=false;
   G.traps=0;G.events=0;G.reads=0;G.cull=[];
   if(full)G.rebuilds=0;
@@ -935,6 +967,11 @@ function pickPattern(first){
   G.pat=a;G.chasedThis=false;
   setupCall(first);
   chipShow();
+  try{
+    if(G.running&&!G.over&&!LIVE.on&&!TUT.on&&def.id!=="bulltrap"&&performance.now()-(G.spT||-99999)>11000){
+      G.spT=performance.now();speech("Forming: "+def.name+" — "+def.hint,4200);
+    }
+  }catch(e){}
 }
 function patternTick(){
   const a=G.pat;if(!a)return {d:0,v:.005};
@@ -952,7 +989,7 @@ function marketTick(){
   }else{
     const out=patternTick();d=out.d;v=out.v;trapBar=!!out.trapBar;
     G.mvol=Math.min(2.6,Math.max(.45,G.mvol*Math.exp((Math.random()-.5)*.16)));
-    v*=G.mvol*G.dvol*(1+(Math.min(G.mode==="surv"?24:12,G.day)-1)*.07)*(G.pace==="beg"?.65:1.22);
+    v*=G.mvol*G.dvol*(1+(Math.min(G.mode==="surv"?24:12,G.day)-1)*.07)*(G.pace==="beg"?.55:1.0);
     if(Math.random()<.02){
       const js=Math.random()<.6?-(G.mom>=0?1:-1):(Math.random()<.5?1:-1);
       d+=js*(.004+Math.random()*.011);
@@ -961,6 +998,9 @@ function marketTick(){
     d+=G.mom*.32;
     if(G.burst>0){G.burst--;v*=2.1;}
     else if(Math.random()<.02)G.burst=6+Math.floor(Math.random()*9);
+    if(G.quiet>0){G.quiet--;v*=.35;d*=.5;
+      if(Math.random()<.07)d+=(.0012+Math.random()*.0026)*(Math.random()<.62?1:-1);}
+    else if(Math.random()<.028)G.quiet=25+Math.floor(Math.random()*45);
     G.bias=Math.min(.95,Math.max(.05,G.bias+((G.mom>0?.72:.28)-G.bias)*.03+(Math.random()-.5)*.02));
     d+=(G.bias-.5)*.0008;
     if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();if(G.dir>0)setMood("woozy",2500);}}
@@ -995,14 +1035,14 @@ function marketTick(){
   if(G.equity>G.peak)G.peak=G.equity;
   const dd=(G.peak-G.equity)/G.peak;
   if(dd>G.maxDD)G.maxDD=dd;
-  if(G.mode==="funded"&&dd>=.25&&!G.over){
+  if(G.mode==="funded"&&dd>=.22&&!G.over){
     G.over=true;G.dir=0;G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();setMood("cry",4000);
-    toast("CUT — 25% drawdown breach",1400);
+    toast("CUT — 22% drawdown breach",1400);
     setTimeout(()=>endRun("CUT — DRAWDOWN LIMIT BREACHED"),900);
     return;
   }
-  if(dd>=.30&&G.swarm.length>8){marginCall();}
-  if(G.equity<=1500)blowup();
+  if(dd>=.25&&G.swarm.length>8){marginCall();}
+  if(G.equity<=3000)blowup();
 }
 function marginCall(){
   G.events++;G.peak=G.equity;G.freeze=1.2;G.dir=0;
@@ -1011,6 +1051,7 @@ function marginCall(){
   for(let i=0;i<n;i++){const s=G.swarm.pop();if(s){s.vx=(Math.random()*2-1)*9;s.vy=-4-Math.random()*6;s.t=1;G.cull.push(s);}}
   G.shake=REDUCED?0:16;G.flash=.9;
   setMood("shock",3000);
+  {const cp=$("ava");cp.classList.remove("slump");void cp.offsetWidth;cp.classList.add("slump");}
   toast("MARGIN CALL — "+n+" traders liquidated",2600);
   syncHud();
 }
@@ -1046,7 +1087,10 @@ function endRun(title,win){
   $("gWin").textContent=G.trades?(G.trades+" · "+Math.round(G.wins/G.trades*100)+"%"):"—";
   $("gALev").textContent=G.trades?((G.levSum/G.trades).toFixed(1)+"x"):"—";
   $("gScore").textContent=score.toLocaleString();
+  const prevTi=curTierIdx();
   if(!G.best||score>G.best.score){G.best={score,days:G.day};try{localStorage.setItem("massswarm_best",JSON.stringify(G.best));}catch(e){}}
+  const newTi=curTierIdx();
+  if(newTi>prevTi)setTimeout(()=>{toast("RANK UP — "+TIERS[newTi][0]+" · new character unlocked",3400);SFX.club();},1300);
   const qt=quote();
   $("gQuote").innerHTML="\u201C"+esc(qt[0])+"\u201D<br><span style=\"color:#5c6a82\">— "+esc(qt[1])+"</span>"+(G.trades?'<br><span style="color:#5c6a82">You traded with the herd '+Math.round(G.withSwarm/G.trades*100)+"% of the time.</span>":"");
   G.pendScore={score,day:G.day};
@@ -1097,7 +1141,7 @@ function coach(dpl){
   else if(dpl>=.035&&G.entryDir<0&&G.entryBias>=.75)msg="FADE PAID: you shorted a "+Math.round(G.entryBias*100)+"%-long herd";
   else if(dpl<=-.04&&G.pat&&G.pat.def.id==="range")msg="LESSON: mid-range entries have no edge — trade the edges";
   else if(dpl>=.04&&lv<=2)msg="CLEAN: modest leverage, real gain — that's the craft";
-  if(msg){G.noteT=now;toast(msg,2800);}
+  if(msg){G.noteT=now;speech(msg,5200);}
 }
 function closePosition(){
   if(!G.dir)return;
@@ -1109,6 +1153,7 @@ function closePosition(){
   if(dpl>=.005)SFX.cash();else if(dpl<=-.02)pluck(160,.2,.07);
   if(dpl>=.02){G.flashG=Math.max(G.flashG,.35);
     for(let i=0;i<10;i++)G.sparks.push({x:(G.tipX||W*.6),y:(G.tipY||H*.4),vx:(Math.random()*2-1)*4,vy:-2-Math.random()*4,t:1});}
+  if(dpl>=.02){const cp=$("ava");cp.classList.remove("hop");void cp.offsetWidth;cp.classList.add("hop");}
   if(dpl>=.04)setMood("rich",2200);else if(dpl<=-.05)setMood("sweat",2200);
   if(dpl<=-.07&&G.cool<=0){G.cool=10;toast("BIG HIT — leverage cooled to 1x for 10s",2400);}
   coach(dpl);
@@ -1123,7 +1168,7 @@ function setLev(l){if(G.pace==="beg"&&l>2){l=2;toast("Beginner pace caps leverag
   G.lev=l;document.querySelectorAll("#levseg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===l));syncHud();}
 document.querySelectorAll("#levseg button").forEach(b=>b.addEventListener("click",()=>setLev(+b.dataset.l)));
 function openPos(dir){if(!G.running||G.over||G.freeze>0)return;G.dir=dir;G.posEntry=G.price;
-  const fee=G.equity*(G.cool>0?1:G.lev)*.0007;G.equity-=fee;
+  const fee=G.equity*(G.cool>0?1:G.lev)*.0009;G.equity-=fee;
   if(!window.__fee1){window.__fee1=1;toast("Entry fee charged — every trade costs a little",2000);}
   G.entryEq=G.equity;G.entryLev=G.cool>0?1:G.lev;G.entryBias=G.bias;G.entryDir=dir;G.plStep=0;
   pluck(440,.07,.04);
@@ -1178,7 +1223,7 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   tickAcc+=dt;
-  const TKI=G.pace==="beg"?0.135:0.09;
+  const TKI=G.pace==="beg"?0.15:0.115;
   while(tickAcc>TKI){tickAcc-=TKI;if(!G.attract)marketTick();}
   if(G.running&&!G.over){
     G.dayT+=dt;
@@ -1458,9 +1503,17 @@ function homeStats(){
   $("sBest").textContent=G.best?G.best.score.toLocaleString():"—";
   $("sAcc2").textContent=DR.n?Math.round(DR.c/DR.n*100)+"%":"—";
   for(let i=1;i<=3;i++){const el=$("lb"+i);if(el)el.classList.toggle("on",LVLBEST>=i);}
-  const rk=rankOf();
-  $("rankLine").textContent="RANK · "+rk;
-  $("rankLine").style.color=RANKCOL[rk];
+  syncComp();
+  const ti2=curTierIdx(),nxt=TIERS[ti2+1],bestSc=G.best?G.best.score:0;
+  $("rankLine").innerHTML="RANK · "+TIERS[ti2][0]+(nxt?' <span style="color:var(--mut);letter-spacing:1px;font-size:11px">next: '+nxt[0]+" at "+nxt[1].toLocaleString()+"</span>":"");
+  $("rankLine").style.color=TIERS[ti2][2];
+  $("rankBar").style.width=(nxt?Math.min(100,Math.max(0,(bestSc-TIERS[ti2][1])/(nxt[1]-TIERS[ti2][1])*100)):100)+"%";
+  const ti3=curTierIdx();
+  $("charRow").innerHTML=ROSTER.map((rid,i)=>{
+    const un=i<=ti3;
+    return '<button class="chbtn'+(un?"":" lock")+((COMPSEL===i&&un)?" on":"")+'" data-i="'+i+'"'+(un?"":" disabled")+">"+avatarSVG(rid,un?"calm":"sad",40)+'<span class="lk">'+TIERS[i][0]+"</span></button>";
+  }).join("");
+  $("charRow").querySelectorAll("button:not([disabled])").forEach(b=>b.addEventListener("click",()=>{COMPSEL=+b.dataset.i;try{localStorage.setItem("massswarm_comp",String(COMPSEL));}catch(e){}syncComp();homeStats();}));
 }
 function genDrill(def){
   const sp=G.price,spv=G.prev;
@@ -1839,7 +1892,7 @@ $("lbClose").addEventListener("click",()=>{$("lbOvl").hidden=true;});
 $("dGuide").addEventListener("click",openGuide);
 $("homeGuide").addEventListener("click",openGuide);
 $("moreBtn").addEventListener("click",()=>{const w2=$("moreWrap");w2.style.display=w2.style.display==="none"?"block":"none";});
-$("mFund").addEventListener("click",()=>{clearRun();G.mode="funded";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);toast("FUNDED — hit every level target or you're CUT. 25% drawdown ends it.",3200);});
+$("mFund").addEventListener("click",()=>{clearRun();G.mode="funded";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);toast("FUNDED — hit every level target or you're CUT. 22% drawdown ends it.",3200);});
 $("mSurv").addEventListener("click",()=>{clearRun();G.mode="surv";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
 $("mDaily").addEventListener("click",startDaily);
 $("mDrill").addEventListener("click",()=>{DU.on=false;DL.on=false;$("dSolo").style.display="flex";$("dDuel").style.display="none";$("dDaily").style.display="none";$("startOvl").hidden=true;$("drillOvl").hidden=false;nextDrill();});
