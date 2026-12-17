@@ -172,6 +172,7 @@ h1 em{font-style:normal;color:var(--up)}
       <span class="lvlb" id="lb1">+20%</span><span class="lvlb" id="lb2">+30%</span><span class="lvlb" id="lb3">KEEP IT</span>
     </div>
     <button class="bigbtn pulse" id="startBtn">PLAY</button>
+    <div class="levseg mini" id="paceHome" style="margin:10px auto 0;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal">PRO</button></div>
     <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
     <div class="linkrow">
       <button class="lnk" id="homeGuide">pattern guide</button><i>·</i>
@@ -179,7 +180,7 @@ h1 em{font-style:normal;color:var(--up)}
     </div>
     <div id="moreWrap" style="display:none">
     <div style="margin-top:14px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">PACE — how fast the market moves</div>
-    <div class="levseg mini" id="paceseg" style="margin-top:6px;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal" class="on">NORMAL</button></div>
+    <div class="levseg mini" id="paceseg" style="margin-top:6px;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal" class="on">PRO</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">LIGHTING</div>
     <div class="levseg mini" id="themeseg" style="margin-top:6px;justify-content:center"><button data-t="dark" class="on">DARK</button><button data-t="light">LIGHT</button></div>
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">MARKET MOOD — trap density</div>
@@ -1668,10 +1669,10 @@ setScen(G.scen);
 document.querySelectorAll("#themeseg button").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.t)));
 let TH0="dark";try{if(localStorage.getItem("massswarm_theme")==="light")TH0="light";}catch(e){}
 applyTheme(TH0);
-function setPace(p2){G.pace=p2;document.querySelectorAll("#paceseg button").forEach(b=>b.classList.toggle("on",b.dataset.p===p2));
+function setPace(p2){G.pace=p2;document.querySelectorAll("#paceseg button,#paceHome button").forEach(b=>b.classList.toggle("on",b.dataset.p===p2));
   if(p2==="beg"&&G.lev>2)setLev(2);
   try{localStorage.setItem("massswarm_pace",p2);}catch(e){}}
-document.querySelectorAll("#paceseg button").forEach(b=>b.addEventListener("click",()=>setPace(b.dataset.p)));
+document.querySelectorAll("#paceseg button,#paceHome button").forEach(b=>b.addEventListener("click",()=>setPace(b.dataset.p)));
 let P0="normal";
 try{
   const pv=localStorage.getItem("massswarm_pace");
