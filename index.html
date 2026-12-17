@@ -173,7 +173,7 @@ h1 em{font-style:normal;color:var(--up)}
 
 <div id="sndChip" role="button" tabindex="0" aria-label="Toggle sound">♪ ON</div>
 
-<div id="liveChip" role="button" tabindex="0" aria-label="Toggle live Bitcoin mode">SIM</div>
+<div id="liveChip" role="button" tabindex="0" aria-label="Cycle market mode: simulator, live Bitcoin, real history replay">SIM</div>
 
 <div id="ava" style="position:absolute;left:14px;bottom:104px;z-index:6;display:none;flex-direction:column;align-items:flex-start;pointer-events:none">
   <div id="speech" hidden></div>
@@ -449,6 +449,49 @@ const SFX={
 
 /* ───────── LIVE BTC mode — keyless public market data ───────── */
 const LIVE={on:false,target:null,timer:null,closes:null};
+const RP={on:false,arr:null,vols:null,vmax:1,scale:1,i:0,cv:null,next:null,fetching:false,pack:null,date:"",note:""};
+const RPFAMOUS=[
+ ["2020-03-12","COVID Black Thursday \u2014 global panic, BTC down ~40% in a day"],
+ ["2021-01-29","GameStop mania week \u2014 the retail swarm vs the shorts"],
+ ["2021-04-14","Coinbase IPO day \u2014 euphoria right near the cycle top"],
+ ["2021-05-19","China-ban flash crash \u2014 a -30% intraday washout"],
+ ["2022-06-13","Celsius froze withdrawals \u2014 liquidation cascade"],
+ ["2022-11-08","FTX collapse \u2014 trust evaporating in real time"],
+ ["2023-03-10","Silicon Valley Bank run \u2014 banking panic weekend"],
+ ["2024-01-10","Spot Bitcoin ETF approved \u2014 the sell-the-news test"],
+ ["2024-08-05","Yen carry-trade unwind \u2014 a global flash crash"],
+ ["2025-10-10","The October 2025 cascade \u2014 record crypto liquidation day"]
+];
+function rpPretty(ds){try{return new Date(ds+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});}catch(e){return ds;}}
+async function rpFetchDay(){
+  let dateStr,note="";
+  if(Math.random()<.4){const f=RPFAMOUS[Math.floor(Math.random()*RPFAMOUS.length)];dateStr=f[0];note=f[1];}
+  else{const t0=Date.UTC(2018,0,1),t1=Date.now()-3*864e5;dateStr=new Date(t0+Math.random()*(t1-t0)).toISOString().slice(0,10);}
+  const start=Date.parse(dateStr+"T09:00:00Z")+Math.floor(Math.random()*5)*36e5;
+  const urls=[
+   "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&startTime="+(start-36e5)+"&limit=450",
+   "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&startTime="+(start-36e5)+"&limit=450"
+  ];
+  for(const u of urls){try{
+    const r=await fetch(u,{signal:tmo(7000)});if(!r.ok)continue;
+    const j=await r.json();
+    if(Array.isArray(j)&&j.length>300){
+      return {closes:j.map(x=>+x[4]),vols:j.map(x=>+x[5]),date:dateStr,note};
+    }
+  }catch(e){}}
+  return null;
+}
+function rpApply(pk){
+  RP.pack=pk;RP.arr=pk.closes;RP.vols=pk.vols;RP.date=pk.date;RP.note=pk.note;
+  RP.vmax=1;for(const vz of pk.vols)if(vz>RP.vmax)RP.vmax=vz;
+  RP.scale=100/(pk.closes[59]||pk.closes[0]);RP.i=60;RP.cv=null;
+  applyLiveSeries(pk.closes.slice(0,60).map(x=>x*RP.scale));
+  const pn=$("pcName"),ph=$("pcHint");if(pn)pn.textContent="REAL TAPE";if(ph)ph.textContent=rpPretty(pk.date);
+}
+function rpAnnounce(){
+  toast("REPLAY \u00b7 "+rpPretty(RP.date)+" \u2014 real market data",2600);
+  if(RP.note)setTimeout(()=>{if(RP.on)speech("Real day: "+RP.note,6200);},1600);
+}
 function tmo(ms){try{return AbortSignal.timeout(ms);}catch(e){return undefined;}}
 async function liveSeed(){
   const tries=[
@@ -501,16 +544,27 @@ function applyLiveSeries(closes){
   G.runHi=Math.max.apply(null,G.series);G.runLo=Math.min.apply(null,G.series);
   G.price=G.series[G.series.length-1];G.prev=G.price;LIVE.target=G.price;
 }
-function liveChipShow(){const c2=$("liveChip");c2.textContent=LIVE.on?"LIVE BTC":"SIM";c2.classList.toggle("on",LIVE.on);}
+function liveChipShow(){const c2=$("liveChip");c2.textContent=LIVE.on?"LIVE BTC":(RP.on?"REPLAY":"SIM");c2.classList.toggle("on",LIVE.on||RP.on);}
 async function liveToggle(){
   if(LIVE.on){
     LIVE.on=false;if(LIVE.timer){clearInterval(LIVE.timer);LIVE.timer=null;}
-    liveChipShow();pickPattern(true);toast("Back to the simulator",2000);return;
+    $("liveChip").textContent="\u2026";
+    const pk=await rpFetchDay();
+    if(!pk){liveChipShow();pickPattern(true);toast("Replay data unreachable \u2014 back to the simulator",2600);return;}
+    RP.on=true;rpApply(pk);liveChipShow();rpAnnounce();return;
   }
-  $("liveChip").textContent="…";
+  if(RP.on){
+    RP.on=false;RP.next=null;liveChipShow();pickPattern(true);toast("Back to the simulator",2000);return;
+  }
+  $("liveChip").textContent="\u2026";
   const closes=LIVE.closes||await liveSeed();
-  if(!closes){liveChipShow();toast("Live data unreachable from here — staying in sim",2600);return;}
-  LIVE.closes=closes;LIVE.on=true;
+  if(!closes){
+    const pk=await rpFetchDay();
+    if(pk){RP.on=true;rpApply(pk);liveChipShow();rpAnnounce();}
+    else{liveChipShow();toast("Market data unreachable from here \u2014 staying in sim",2600);}
+    return;
+  }
+  LIVE.closes=closes;LIVE.on=true;RP.on=false;
   clearCall();applyLiveSeries(closes);liveChipShow();chipShow();
   if(LIVE.timer)clearInterval(LIVE.timer);
   LIVE.timer=setInterval(async()=>{
@@ -519,7 +573,7 @@ async function liveToggle(){
     if(v>0){LIVE.target=v;if(LIVE.closes){LIVE.closes.push(v);if(LIVE.closes.length>720)LIVE.closes.shift();}}
   },2500);
   SFX.day();
-  toast("LIVE BTC — real price, play money",2600);
+  toast("LIVE BTC \u2014 real price, play money",2600);
 }
 $("liveChip").addEventListener("click",liveToggle);
 $("liveChip").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();liveToggle();}});
@@ -995,7 +1049,7 @@ function pickPattern(first){
   setupCall(first);
   chipShow();
   try{
-    if(G.running&&!G.over&&!LIVE.on&&!TUT.on&&def.id!=="bulltrap"&&performance.now()-(G.spT||-99999)>11000){
+    if(G.running&&!G.over&&!LIVE.on&&!RP.on&&!TUT.on&&def.id!=="bulltrap"&&performance.now()-(G.spT||-99999)>11000){
       G.spT=performance.now();speech("Forming: "+def.name+" — "+def.hint,4200);
     }
   }catch(e){}
@@ -1010,7 +1064,12 @@ function patternTick(){
 let tickAcc=0;
 function marketTick(){
   let d,v,trapBar=false;
-  if(LIVE.on){
+  if(RP.on&&RP.arr){
+    const nx=RP.arr[Math.min(RP.i,RP.arr.length-1)]*RP.scale;
+    RP.cv=Math.min(1,Math.sqrt((RP.vols[Math.min(RP.i,RP.vols.length-1)]||0)/RP.vmax)*1.15);
+    RP.i++;
+    d=(nx-G.price)/Math.max(1e-9,G.price);v=.00008;
+  }else if(LIVE.on){
     const tgt=LIVE.target||G.price;
     d=(tgt-G.price)/Math.max(1e-9,G.price)*.25;v=.00012;
   }else{
@@ -1055,7 +1114,7 @@ function marketTick(){
     if(G.running&&!G.over&&performance.now()-G.hiT>6000){G.hiT=performance.now();toast("NEW 52-WEEK HIGH ▲",1800);SFX.day();}}
   if(G.price<G.runLo){G.runLo=G.price;
     if(G.running&&!G.over&&performance.now()-G.loT>6000){G.loT=performance.now();toast("NEW 52-WEEK LOW ▼",1800);SFX.bad();}}
-  G.vol.push({v:Math.min(1,Math.abs(G.price-G.prev)/G.prev*60+Math.random()*.25),trap:trapBar});if(G.vol.length>600)G.vol.shift();
+  G.vol.push({v:(RP.on&&RP.cv!=null)?RP.cv:Math.min(1,Math.abs(G.price-G.prev)/G.prev*60+Math.random()*.25),trap:trapBar});if(G.vol.length>600)G.vol.shift();
   if(!G.running||G.over)return;
   if(G.dir){
     const ret=(G.price-G.prev)/G.prev;
@@ -1234,11 +1293,11 @@ addEventListener("keydown",e=>{
 });
 addEventListener("keyup",e=>{if(e.code==="Space"||e.key==="s"||e.key==="S")up();});
 $("contBtn").addEventListener("click",resumeRun);
-$("startBtn").addEventListener("click",()=>{clearRun();G.mode="classic";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
+$("startBtn").addEventListener("click",()=>{clearRun();G.mode="classic";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);else if(RP.on&&RP.pack)rpApply(RP.pack);
   let needTut=true;try{needTut=!localStorage.getItem("massswarm_tut");}catch(e){}
   if(needTut)tutShow(0);
   else toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
-$("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);});
+$("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);else if(RP.on&&RP.pack)rpApply(RP.pack);});
 
 /* ───────── hud ───────── */
 function syncHud(){
@@ -1296,6 +1355,7 @@ function updClock(){
     if(f>=.42&&!(G.todF&1)){G.todF|=1;const fc=nextFact();speech("Lunch lull \u00b7 FACT "+fc[0]+" \u2014 "+fc[1],8200);}
     if(f>=.846&&!(G.todF&2)){G.todF|=2;speech("3:00 PM \u2014 POWER HOUR. Volume comes back and trends pick a side.",5200);}
   }
+  if(RP.on&&!RP.next&&!RP.fetching&&G.running&&!G.over&&G.dayT>22){RP.fetching=true;rpFetchDay().then(d2=>{RP.next=d2;RP.fetching=false;}).catch(()=>{RP.fetching=false;});}
 }
 
 /* ───────── render ───────── */
@@ -1314,7 +1374,12 @@ function frame(now){
         toast("CUT — missed the target",1400);
         setTimeout(()=>endRun("CUT — LEVEL "+finL+" TARGET WAS "+fmt(reqL)),900);
       }else if((G.mode==="classic"||G.mode==="funded")&&G.day>12){closingBell();}
-      else{saveRun();G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
+      else{saveRun();
+        if(RP.on){
+          if(RP.next){rpApply(RP.next);RP.next=null;rpAnnounce();}
+          else{RP.on=false;liveChipShow();pickPattern(true);toast("Replay feed dropped \u2014 simulator takes over",2400);}
+        }
+        G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
     }
     $("dayBar").style.width=(G.dayT/45*100).toFixed(1)+"%";
     updClock();
@@ -1986,8 +2051,8 @@ $("lbClose").addEventListener("click",()=>{$("lbOvl").hidden=true;});
 $("dGuide").addEventListener("click",openGuide);
 $("homeGuide").addEventListener("click",openGuide);
 $("moreBtn").addEventListener("click",()=>{const w2=$("moreWrap");w2.style.display=w2.style.display==="none"?"block":"none";});
-$("mFund").addEventListener("click",()=>{clearRun();G.mode="funded";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);toast("FUNDED — hit every level target or you're CUT. 22% drawdown ends it.",3200);});
-$("mSurv").addEventListener("click",()=>{clearRun();G.mode="surv";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
+$("mFund").addEventListener("click",()=>{clearRun();G.mode="funded";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);else if(RP.on&&RP.pack)rpApply(RP.pack);toast("FUNDED — hit every level target or you're CUT. 22% drawdown ends it.",3200);});
+$("mSurv").addEventListener("click",()=>{clearRun();G.mode="surv";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);else if(RP.on&&RP.pack)rpApply(RP.pack);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
 $("mDaily").addEventListener("click",startDaily);
 $("mDrill").addEventListener("click",()=>{DU.on=false;DL.on=false;$("dSolo").style.display="flex";$("dDuel").style.display="none";$("dDaily").style.display="none";$("startOvl").hidden=true;$("drillOvl").hidden=false;nextDrill();});
 $("mDuel").addEventListener("click",()=>{$("startOvl").hidden=true;$("h2hOvl").hidden=false;$("joinRow").style.display="none";$("joinErr").style.display="none";});
