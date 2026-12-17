@@ -200,6 +200,7 @@ h1 em{font-style:normal;color:var(--up)}
       The swarm shows the crowd: mostly green = everyone's long. Ride them, or fade them — but crowded herds get <b>squeezed</b>.<br>
       <b>HOLD BUY</b> to ride the market up. <b>HOLD SHORT</b> to profit when it falls. Let go = you're out, waiting.<br>
       <b>LEVERAGE</b> (1–5x) multiplies wins and losses. Big leverage, fast margin calls.<br>
+      Every entry pays a small <b>fee</b> (×leverage) — overtrading bleeds you dry.<br>
       Clear the <b>GOALS</b>: grow +20%, then +30%, then hold it. Badges save forever.<br>
       Amber volume means someone is setting a <b>trap</b>. Don't chase it.<br>
       The tag top-left names what the market is doing — tap it to learn every pattern.<br>
@@ -906,14 +907,17 @@ function marketTick(){
   }else{
     const out=patternTick();d=out.d;v=out.v;trapBar=!!out.trapBar;
     G.mvol=Math.min(2.6,Math.max(.45,G.mvol*Math.exp((Math.random()-.5)*.16)));
-    v*=G.mvol*G.dvol*(1+(Math.min(G.mode==="surv"?24:12,G.day)-1)*.07)*(G.pace==="beg"?.65:1);
-    if(Math.random()<.012)d+=(Math.random()<.5?-1:1)*(.004+Math.random()*.011);
+    v*=G.mvol*G.dvol*(1+(Math.min(G.mode==="surv"?24:12,G.day)-1)*.07)*(G.pace==="beg"?.65:1.22);
+    if(Math.random()<.02){
+      const js=Math.random()<.6?-(G.mom>=0?1:-1):(Math.random()<.5?1:-1);
+      d+=js*(.004+Math.random()*.011);
+    }
     G.mom=Math.max(-.0035,Math.min(.0035,G.mom*.8+((G.price-G.prev)/Math.max(1e-9,G.prev))*.45));
-    d+=G.mom*.55;
+    d+=G.mom*.32;
     if(G.burst>0){G.burst--;v*=2.1;}
     else if(Math.random()<.02)G.burst=6+Math.floor(Math.random()*9);
     G.bias=Math.min(.95,Math.max(.05,G.bias+((G.mom>0?.72:.28)-G.bias)*.03+(Math.random()-.5)*.02));
-    d+=(G.bias-.5)*.0014;
+    d+=(G.bias-.5)*.0008;
     if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();if(G.dir>0)setMood("woozy",2500);}}
     else if(G.bias<.12&&Math.random()<.005){d+=.012+Math.random()*.008;G.bias=.45;if(G.running&&!G.over){toast("SHORT SQUEEZE — the bears got run over",2200);SFX.bad();if(G.dir<0)setMood("woozy",2500);}}
   }
@@ -1042,6 +1046,8 @@ function setLev(l){if(G.pace==="beg"&&l>2){l=2;toast("Beginner pace caps leverag
   G.lev=l;document.querySelectorAll("#levseg button").forEach(b=>b.classList.toggle("on",+b.dataset.l===l));syncHud();}
 document.querySelectorAll("#levseg button").forEach(b=>b.addEventListener("click",()=>setLev(+b.dataset.l)));
 function openPos(dir){if(!G.running||G.over||G.freeze>0)return;G.dir=dir;G.posEntry=G.price;
+  const fee=G.equity*(G.cool>0?1:G.lev)*.0007;G.equity-=fee;
+  if(!window.__fee1){window.__fee1=1;toast("Entry fee charged — every trade costs a little",2000);}
   G.entryEq=G.equity;G.entryLev=G.cool>0?1:G.lev;G.entryBias=G.bias;G.entryDir=dir;G.plStep=0;
   pluck(440,.07,.04);
   syncHud();
@@ -1251,6 +1257,23 @@ function draw(dt){
     for(let i=0;i<aW.length;i++){const x=X(i),y=AY(aW[i]);i===0?cx.moveTo(x,y):cx.lineTo(x,y);}
     cx.stroke();
     cx.fillStyle=CV.label;cx.fillText("ATR 14 · volatility · tap to switch",6,ry+13);
+  }
+  const mmW=Math.min(160,chartW*.4),mmH=50,mmX=chartW-mmW-8,mmY=chartY+6;
+  cx.fillStyle=CV.pane;cx.fillRect(mmX,mmY,mmW,mmH);
+  cx.strokeStyle=CV.paneLine;cx.strokeRect(mmX+.5,mmY+.5,mmW-1,mmH-1);
+  const FS=G.series,fn=FS.length;
+  if(fn>2){
+    let fmn=Infinity,fmx=-1e18;for(let i=0;i<fn;i++){const v9=FS[i];if(v9<fmn)fmn=v9;if(v9>fmx)fmx=v9;}
+    const fpad=(fmx-fmn)*.1+1e-9;fmn-=fpad;fmx+=fpad;
+    const MX=i=>mmX+2+(i/(fn-1))*(mmW-4), MY2=p2=>mmY+2+(mmH-4)*(1-(p2-fmn)/(fmx-fmn));
+    cx.strokeStyle="#59B8FF";cx.lineWidth=1.1;cx.beginPath();
+    for(let i=0;i<fn;i++){const x=MX(i),y=MY2(FS[i]);i?cx.lineTo(x,y):cx.moveTo(x,y);}
+    cx.stroke();
+    const w0=Math.max(0,fn-WL);
+    const bw2=Math.max(6,MX(fn-1)-MX(w0));
+    cx.fillStyle="rgba(46,224,124,.13)";cx.fillRect(MX(w0),mmY+1,bw2,mmH-2);
+    cx.strokeStyle="rgba(46,224,124,.5)";cx.strokeRect(MX(w0)+.5,mmY+1.5,bw2-1,mmH-3);
+    cx.fillStyle=CV.label;cx.fillText("SESSION",mmX+5,mmY+11);
   }
   const held=G.dir!==0;
   const tx=held?tipX-6:W*.12, ty=held?tipY:H*.58;
