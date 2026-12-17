@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Mass Swarm</title>
-<meta name="claude:search" content="Mass Swarm: a dead-simple trading game. One mode: hold BUY to ride the market up, hold SHORT to profit when it falls, let go to wait. Pick leverage, survive margin calls, dodge amber-volume traps — or flip the LIVE BTC switch and ride the real bitcoin price with play money. Every market day ends with a bonus candlestick chart: name the pattern (18 of them, flags to head & shoulders) for +$750. A sim that echoes real markets — vol clustering, jumps, 52-week highs and lows, scenario presets. Career goals saved forever: +20%, +30%, keep it. 20 patterns; RSI, MACD, Bollinger, ATR.">
+<meta name="claude:search" content="Mass Swarm: a dead-simple trading game. One mode: hold BUY to ride the market up, hold SHORT to profit when it falls, let go to wait. Pick leverage, survive margin calls, dodge amber-volume traps — or flip the LIVE BTC switch and ride the real bitcoin price with play money. A run: 12 levels in ~9 minutes, a bonus pattern chart each level, one life — beat level 12 for the closing bell. A sim that echoes real markets — vol clustering, jumps, 52-week highs and lows, scenario presets. Career goals saved forever: +20%, +30%, keep it. 20 patterns; RSI, MACD, Bollinger, ATR.">
 <style>
 :root{
   /* layout idea: full-bleed canvas world, HUD floats on top, controls docked bottom */
@@ -64,8 +64,7 @@ h1 em{font-style:normal;color:var(--up)}
 #patChip b{font-family:var(--display);font-size:16px;letter-spacing:1px;color:var(--acc);white-space:nowrap}
 #patChip span{font-size:12px;color:var(--mut)}
 #patChip i{font-style:normal;font-size:11px;color:var(--acc);border:1px solid var(--line);border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:none}
-#patChip:focus-visible,#tfChip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#tfChip{position:absolute;top:84px;right:16px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font-size:12.5px;color:var(--acc);font-family:var(--display);font-weight:700;letter-spacing:1px}
+#patChip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .gcard{max-height:86vh;overflow:auto}
 .prow{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:11px 0;border-top:1px solid var(--line)}
 .prow svg{flex:none;background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:4px}
@@ -89,7 +88,7 @@ h1 em{font-style:normal;color:var(--up)}
 #callBar button{font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:1px;padding:8px 11px;border-radius:10px;border:1px solid var(--warn);background:#1a1407ee;color:var(--warn);cursor:pointer;white-space:nowrap}
 #callBar button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #callT{position:absolute;left:6px;right:6px;bottom:-7px;height:3px;background:var(--warn);border-radius:2px;transform-origin:left;transform:scaleX(1)}
-#sndChip{position:absolute;top:130px;right:16px;z-index:11;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 11px;cursor:pointer;font-size:12px;color:var(--acc);font-family:var(--display);font-weight:700;letter-spacing:1px}
+#sndChip{position:absolute;top:84px;right:16px;z-index:11;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 11px;cursor:pointer;font-size:12px;color:var(--acc);font-family:var(--display);font-weight:700;letter-spacing:1px}
 #sndChip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .levseg.mini button{font-size:12px;padding:6px 10px}
 .cin{width:100%;background:var(--cell);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:14px;padding:11px;text-align:center;letter-spacing:2px;outline:none}
@@ -115,6 +114,7 @@ h1 em{font-style:normal;color:var(--up)}
 #dayBar{position:absolute;top:0;left:0;height:3px;background:var(--acc);z-index:4;width:0;border-radius:0 2px 2px 0}
 .gover{font-family:var(--display);font-weight:700;font-size:46px;letter-spacing:6px;color:var(--down);text-shadow:0 0 22px rgba(255,90,78,.6);animation:goflicker 1.1s steps(2) infinite}
 @keyframes goflicker{50%{opacity:.72}}
+.gover.win{color:var(--up);text-shadow:0 0 22px rgba(46,224,124,.55)}
 .hsh{font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left;margin-top:14px}
 .hsrow{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-top:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
 .hsrow b{font-family:var(--display);letter-spacing:2px}
@@ -125,7 +125,7 @@ h1 em{font-style:normal;color:var(--up)}
 #hEq{display:inline-block}
 .pop{animation:eqpop .45s}
 @keyframes eqpop{40%{transform:scale(1.16)}}
-@media (max-width:480px){.stat .v{font-size:30px}.mid{display:none}.tiltwrap{width:96px}h1{font-size:36px}.levseg button{padding:8px 10px;font-size:14px}#callBar{top:142px;flex-wrap:wrap;justify-content:center;max-width:94vw}#callBar button{font-size:11px;padding:7px 8px}#sndChip{top:184px;font-size:11px}#liveChip{top:186px;left:12px;font-size:11px;padding:6px 9px}.levseg.mini button{font-size:11px;padding:5px 8px}.tbtn{font-size:16px;padding:13px 15px;letter-spacing:1px}}
+@media (max-width:480px){.stat .v{font-size:30px}.mid{display:none}.tiltwrap{width:96px}h1{font-size:36px}.levseg button{padding:8px 10px;font-size:14px}#callBar{top:142px;flex-wrap:wrap;justify-content:center;max-width:94vw}#callBar button{font-size:11px;padding:7px 8px}#sndChip{top:84px;font-size:11px}#liveChip{top:186px;left:12px;font-size:11px;padding:6px 9px}.levseg.mini button{font-size:11px;padding:5px 8px}.tbtn{font-size:16px;padding:13px 15px;letter-spacing:1px}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -136,13 +136,11 @@ h1 em{font-style:normal;color:var(--up)}
 
 <div class="hud">
   <div class="stat"><div class="k">EQUITY</div><div class="v" id="hEq">$10,000</div><div class="s" id="hPeak">peak $10,000 · best —</div><div class="s" id="hGoal" style="color:var(--acc);margin-top:2px">GOAL 1 · reach $12,000</div></div>
-  <div class="stat mid"><div class="k">DAY</div><div class="v" id="hDay">1</div><div class="s" id="hSwarm">44 traders</div></div>
+  <div class="stat mid"><div class="k">LEVEL</div><div class="v" id="hDay">1/12</div><div class="s" id="hSwarm">44 traders</div></div>
   <div class="tiltwrap"><div class="tl">POSITION</div><div class="s" id="hLev" style="margin-top:6px;color:var(--mut);font-size:13px">1x · waiting</div></div>
 </div>
 
 <div id="patChip" role="button" tabindex="0" aria-label="Open pattern guide"><b id="pcName">—</b><span id="pcHint"></span><i>?</i></div>
-
-<div id="tfChip" role="button" tabindex="0" aria-label="Toggle timeframe">TF · 1m</div>
 
 <div id="sndChip" role="button" tabindex="0" aria-label="Toggle sound">♪ ON</div>
 
@@ -186,13 +184,14 @@ h1 em{font-style:normal;color:var(--up)}
     <div style="margin-top:12px;font-size:10px;letter-spacing:2px;color:var(--mut);text-align:left">SCENARIO — practice a market type</div>
     <div class="levseg mini" id="scenseg" style="margin-top:6px;justify-content:center"><button data-s="free" class="on">FREE</button><button data-s="bull">BULL</button><button data-s="crash">CRASH</button><button data-s="chop">CHOP</button></div>
     <div class="how">
+      A run is <b>12 LEVELS</b> — about 9 minutes. Each level, the market gets meaner.<br>
       <b>HOLD BUY</b> to ride the market up. <b>HOLD SHORT</b> to profit when it falls. Let go = you're out, waiting.<br>
       <b>LEVERAGE</b> (1–5x) multiplies wins and losses. Big leverage, fast margin calls.<br>
       Clear the <b>GOALS</b>: grow +20%, then +30%, then hold it. Badges save forever.<br>
       Amber volume means someone is setting a <b>trap</b>. Don't chase it.<br>
       The tag top-left names what the market is doing — tap it to learn every pattern.<br>
       Each market day ends with a <b>BONUS CHART</b>: name the pattern, win +$750.<br>
-      Blow up and you <b>rebuild — four times</b>. Like the person who made this.
+      One account, one life — lose the money and it's <b>GAME OVER</b>. Survive all 12 levels for the CLOSING BELL.
     </div>
     </div>
     <div class="foot">A game about risk, not advice about markets. Everything here is simulated.</div>
@@ -201,15 +200,15 @@ h1 em{font-style:normal;color:var(--up)}
 
 <div class="ovl" id="endOvl" hidden>
   <div class="card">
-    <div class="gover">GAME OVER</div>
+    <div class="gover" id="goT">GAME OVER</div>
     <div class="tag" id="gRank" style="font-family:var(--display);font-weight:700;letter-spacing:2px"></div>
     <div class="tag" id="gTitle">RUN OVER</div>
     <div class="grade" id="gGrade" style="font-size:32px;margin-top:2px">A</div>
     <div class="stats">
-      <div><div class="k">DAYS SURVIVED</div><div class="v" id="gDays">0</div></div>
+      <div><div class="k">LEVEL REACHED</div><div class="v" id="gDays">0</div></div>
       <div><div class="k">PEAK EQUITY</div><div class="v" id="gPeak">$0</div></div>
       <div><div class="k">MAX DRAWDOWN</div><div class="v" id="gDD">0%</div></div>
-      <div><div class="k">REBUILDS USED</div><div class="v" id="gReb">0/4</div></div>
+      <div><div class="k">MARGIN CALLS</div><div class="v" id="gReb">0</div></div>
       <div><div class="k">TRAPS CHASED</div><div class="v" id="gTraps">0</div></div>
       <div><div class="k">BONUS CHARTS</div><div class="v" id="gReads">0</div></div>
       <div><div class="k">GOALS HIT</div><div class="v" id="gLvl">0/3</div></div>
@@ -477,7 +476,7 @@ function levelUp(n){
   G.lvl=n;
   if(n>LVLBEST){LVLBEST=n;try{localStorage.setItem("massswarm_lvlbest",String(n));}catch(e){}}
   G.flashG=.9;SFX.club();
-  toast(n===1?"GOAL 1 CLEAR · +20% ✓ — next: +30%":n===2?"GOAL 2 CLEAR · +30% ✓ — now KEEP $12k+ for 2 days":"GOAL 3 CLEAR ★ YOU KEPT IT — all goals done",3200);
+  toast(n===1?"GOAL 1 CLEAR · +20% ✓ — next: +30%":n===2?"GOAL 2 CLEAR · +30% ✓ — now KEEP $12k+ for a full level":"GOAL 3 CLEAR ★ YOU KEPT IT — all goals done",3200);
   syncHud();
 }
 function rankOf(){
@@ -491,7 +490,7 @@ function rankOf(){
 const RANKCOL={ROOKIE:"var(--mut)",EXPERIENCED:"var(--acc)",SEASONED:"#C9A2FF",PRO:"var(--up)",LEGEND:"var(--warn)"};
 function goalText(){
   if(G.lvl>=3)return "★ ALL GOALS CLEAR";
-  if(G.lvl===2)return "GOAL 3 · hold $12k+ · "+Math.ceil(Math.max(0,48-G.keepT))+"s";
+  if(G.lvl===2)return "GOAL 3 · hold $12k+ · "+Math.ceil(Math.max(0,45-G.keepT))+"s";
   if(G.lvl===1)return "GOAL 2 · reach $13,000";
   return "GOAL 1 · reach $12,000";
 }
@@ -807,7 +806,7 @@ function marketTick(){
   }else{
     const out=patternTick();d=out.d;v=out.v;trapBar=!!out.trapBar;
     G.mvol=Math.min(2.6,Math.max(.45,G.mvol*Math.exp((Math.random()-.5)*.16)));
-    v*=G.mvol*G.dvol;
+    v*=G.mvol*G.dvol*(1+(Math.min(12,G.day)-1)*.07);
     if(Math.random()<.012)d+=(Math.random()<.5?-1:1)*(.004+Math.random()*.011);
     G.mom=Math.max(-.0035,Math.min(.0035,G.mom*.8+((G.price-G.prev)/Math.max(1e-9,G.prev))*.45));
     d+=G.mom*.55;
@@ -856,33 +855,28 @@ function marginCall(){
   syncHud();
 }
 function blowup(){
-  if(G.rebuilds<4){
-    G.rebuilds++;G.events++;
-    G.equity=6000;G.peak=6000;G.dir=0;G.freeze=1.5;
-    SFX.blowup();
-    const keep=Math.max(10,Math.floor(G.swarm.length*.5));
-    while(G.swarm.length>keep){const s=G.swarm.pop();s.vx=(Math.random()*2-1)*9;s.vy=-5-Math.random()*5;s.t=1;G.cull.push(s);}
-    G.shake=REDUCED?0:22;G.flash=1;
-    toast("BLOWN UP — REBUILD "+G.rebuilds+"/4",3000);
-    syncHud();
-  }else{
-    G.over=true;G.dir=0;
-    G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();
-    toast("ACCOUNT ZERO",1200);
-    setTimeout(()=>endRun("ACCOUNT ZERO — NO REBUILDS LEFT"),900);
-  }
+  G.over=true;G.dir=0;
+  G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();
+  toast("ACCOUNT ZERO",1200);
+  setTimeout(()=>endRun("ACCOUNT ZERO — THE MARKET ATE IT"),900);
 }
-function endRun(title){
+function closingBell(){
+  const ret=(G.equity-10000)/100;
+  endRun("BEAT ALL 12 LEVELS · "+(ret>=0?"+":"")+ret.toFixed(0)+"%",true);
+}
+function endRun(title,win){
   G.over=true;G.running=false;clearCall();
-  const score=Math.round(G.day*1000+G.peak-G.maxDD*8000+G.reads*600);
+  const score=Math.round(Math.min(12,G.day)*1000+G.peak-G.maxDD*8000+G.reads*600+(win?6000:0));
   const grade=(G.events===0)?"A":(G.events<=1?"B":(G.events<=3?"C":"D"));
   $("gGrade").textContent=grade;
   $("gGrade").style.color=grade==="A"?"var(--up)":grade==="B"?"var(--acc)":grade==="C"?"var(--warn)":"var(--down)";
+  const gt=$("goT");gt.textContent=win?"CLOSING BELL":"GAME OVER";gt.classList.toggle("win",!!win);
+  if(win)SFX.club();
   $("gTitle").textContent=title;
-  $("gDays").textContent=G.day;
+  $("gDays").textContent=Math.min(12,G.day)+"/12";
   $("gPeak").textContent=fmt(G.peak);
   $("gDD").textContent=(G.maxDD*100).toFixed(0)+"%";
-  $("gReb").textContent=G.rebuilds+"/4";
+  $("gReb").textContent=G.events;
   $("gTraps").textContent=G.traps;
   $("gReads").textContent=G.reads;
   $("gLvl").textContent=G.lvl+"/3";
@@ -946,7 +940,7 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{if(e.code==="Space"||e.key==="s"||e.key==="S")up();});
 $("startBtn").addEventListener("click",()=>{$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
   if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}
-  toast(LIVE.on?"DAY 1 — LIVE BTC, play money":"DAY 1 — size small, live long");});
+  toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
 $("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);});
 
 /* ───────── hud ───────── */
@@ -954,7 +948,7 @@ function syncHud(){
   $("hEq").textContent=fmt(G.equity);
   $("hEq").style.color=G.equity>=10000?"var(--up)":(G.equity>4000?"var(--txt)":"var(--down)");
   $("hPeak").textContent="peak "+fmt(G.peak)+" · "+bestLine();
-  $("hDay").textContent=G.day;
+  $("hDay").textContent=Math.min(12,G.day)+"/12";
   $("hSwarm").textContent=G.swarm.length+" traders";
   $("hLev").textContent=G.lev+"x · "+(G.dir>0?"LONG":G.dir<0?"SHORT":"waiting");
   $("hLev").style.color=G.dir>0?"var(--up)":G.dir<0?"var(--down)":"var(--mut)";
@@ -968,15 +962,18 @@ function frame(now){
   while(tickAcc>0.09){tickAcc-=0.09;if(!G.attract)marketTick();}
   if(G.running&&!G.over){
     G.dayT+=dt;
-    if(G.dayT>=24){G.dayT=0;G.day++;G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
-    $("dayBar").style.width=(G.dayT/24*100).toFixed(1)+"%";
+    if(G.dayT>=45){G.dayT=0;G.day++;
+      if(G.day>12){closingBell();}
+      else{G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
+    }
+    $("dayBar").style.width=(G.dayT/45*100).toFixed(1)+"%";
     if(G.lvl<1&&G.equity>=12000)levelUp(1);
     else if(G.lvl===1&&G.equity>=13000)levelUp(2);
     if(G.lvl===2){
-      if(G.equity>=12000){G.keepT+=dt;if(G.keepT>=48)levelUp(3);}
+      if(G.equity>=12000){G.keepT+=dt;if(G.keepT>=45)levelUp(3);}
       else if(G.keepT>0){G.keepT=0;toast("Slipped under $12k — KEEP-IT timer reset",1800);}
     }
-    $("hGoal").textContent=goalText();
+    $("hGoal").textContent="L"+Math.min(12,G.day)+" · "+goalText();
     if(G.freeze>0)G.freeze-=dt;
   }
   draw(dt);
@@ -989,7 +986,7 @@ function draw(dt){
   cx.save();cx.translate(shx,shy);
   cx.fillStyle=CV.bg;cx.fillRect(-30,-30,W+60,H+60);
   const chartW=W*.78,chartH=H*.52,chartY=H*.16;
-  const L=G.tf===1?140:420;const win=G.series.slice(-L);const WL=win.length;
+  const L=Math.round(140+Math.min(1,((Math.min(12,G.day)-1)+G.dayT/45)/11)*280);const win=G.series.slice(-L);const WL=win.length;
   let mn=Math.min(...win),mx=Math.max(...win);const pad=(mx-mn)*.18+.5;mn-=pad;mx+=pad;
   const X=i=>i/(WL-1)*chartW, Y=p=>chartY+chartH*(1-(p-mn)/(mx-mn));
   cx.strokeStyle=CV.grid;cx.lineWidth=1;
@@ -1140,9 +1137,6 @@ function draw(dt){
   if(G.flashG>0){cx.fillStyle="rgba(46,224,124,"+(G.flashG*.22)+")";cx.fillRect(-30,-30,W+60,H+60);G.flashG=Math.max(0,G.flashG-dt*2.4);}
   cx.restore();
 }
-$("tfChip").addEventListener("click",tfToggle);
-$("tfChip").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();tfToggle();}});
-function tfToggle(){G.tf=G.tf===1?3:1;$("tfChip").textContent="TF · "+(G.tf===1?"1m":"5m");toast(G.tf===1?"1m — the noise returns":"5m — same market, calmer story");}
 const INDS=[
 {name:"VOLUME",hint:"crowd participation",col:"acc",pts:"4,24 10,24 10,14 16,14 16,24 22,24 22,18 28,18 28,24 34,24 34,6 40,6 40,24 46,24 46,16 52,16 52,24 58,24 58,20 64,20 64,24 70,24 70,10 76,10 76,24",
  learn:"How many traders took part in a move. Real breaks come on big volume; in this game, amber volume is bait.",
@@ -1169,8 +1163,8 @@ const INDS=[
  learn:"The dashed lines marking the run's highest and lowest prices. Breaking the high often ignites momentum; breaking the low, panic.",
  mistake:"Shorting a fresh 52-week high because it 'looks expensive' — strength begets strength."},
 {name:"TIMEFRAMES",hint:"zoom changes the story",col:"up",pts:"2,20 10,8 16,24 22,6 28,22 34,10 44,16 56,12 68,9 78,6",
- learn:"The TF button zooms 1m → 5m. Noise on one timeframe can be a clean trend on the next. Know which story you are trading.",
- mistake:"Taking a 1m signal straight against the 5m trend."},
+ learn:"The chart zooms out by itself as the levels go on — early levels show every wiggle, later levels show the story. Same market, two truths.",
+ mistake:"Judging level 12's trend by level 1's noise."},
 {name:"MARKET CAP",hint:"price × shares — the daily game's score",col:"warn",pts:"2,26 12,24 22,21 32,17 42,13 52,9 62,5 78,2",
  learn:"Micro <$300M, Small <$2B, Mid <$10B, Large <$200B, Mega <$1T — then the Trillion Club. Your Daily Market cap climbs these exact tiers.",
  mistake:"Treating a $200M micro-cap like it trades as safely as a $2T giant."}
@@ -1611,7 +1605,7 @@ function endBonus(){
   $("dNext").textContent="NEXT CHART";
   $("dFoot").textContent="Charts are simulated by the same engine that runs the game. Vocabulary, not advice.";
   G.running=true;
-  toast("DAY "+G.day+" — back to the market",2000);
+  toast("LEVEL "+Math.min(12,G.day)+" — the market gets meaner",2000);
 }
 
 $("dNext").addEventListener("click",()=>{if(BN.on){endBonus();return;}DL.on?dailyAdvance():DU.on?duelAdvance():nextDrill();});
