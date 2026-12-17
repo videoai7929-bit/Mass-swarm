@@ -177,11 +177,12 @@ h1 em{font-style:normal;color:var(--up)}
     <div style="margin:0 0 4px;display:flex;gap:8px;justify-content:center" id="lvlRow">
       <span class="lvlb" id="lb1">+20%</span><span class="lvlb" id="lb2">+30%</span><span class="lvlb" id="lb3">KEEP IT</span>
     </div>
+    <button class="bigbtn" id="contBtn" style="display:none;background:var(--acc)">CONTINUE</button>
     <button class="bigbtn pulse" id="startBtn">PLAY</button>
     <div class="levseg mini" id="paceHome" style="margin:10px auto 0;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal">PRO</button></div>
     <div style="margin-top:10px;font-size:10px;letter-spacing:2px;color:var(--mut)">YOUR TRADER</div>
     <div id="charRow" style="display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap"></div>
-    <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
+    <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mFund">funded</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
     <div class="linkrow">
       <button class="lnk" id="homeGuide">pattern guide</button><i>·</i>
       <button class="lnk" id="moreBtn">help &amp; settings</button>
@@ -202,6 +203,8 @@ h1 em{font-style:normal;color:var(--up)}
       <b>LEVERAGE</b> (1–5x) multiplies wins and losses. Big leverage, fast margin calls.<br>
       Every entry pays a small <b>fee</b> (×leverage) — overtrading bleeds you dry.<br>
       Clear the <b>GOALS</b>: grow +20%, then +30%, then hold it. Badges save forever.<br>
+      <b>FUNDED</b> mode: hit every level's rising equity target or you're cut — 25% drawdown ends it instantly.<br>
+      Runs <b>auto-save</b> — leave anytime, hit CONTINUE when you're back.<br>
       Amber volume means someone is setting a <b>trap</b>. Don't chase it.<br>
       The tag top-left names what the market is doing — tap it to learn every pattern.<br>
       Each market day ends with a <b>BONUS CHART</b>: name the pattern, win +$750.<br>
@@ -590,11 +593,31 @@ function rankOf(){
 }
 const RANKCOL={ROOKIE:"var(--mut)",EXPERIENCED:"var(--acc)",SEASONED:"#C9A2FF",PRO:"var(--up)",LEGEND:"var(--warn)"};
 function goalText(){
+  if(G.mode==="funded"){const rq=10000*(1+.03*Math.min(12,G.day));return "TARGET L"+Math.min(12,G.day)+" · "+fmt(rq);}
   if(G.lvl>=3)return "★ ALL GOALS CLEAR";
   if(G.lvl===2)return "GOAL 3 · hold $12k+ · "+Math.ceil(Math.max(0,45-G.keepT))+"s";
   if(G.lvl===1)return "GOAL 2 · reach $13,000";
   return "GOAL 1 · reach $12,000";
 }
+function saveRun(){
+  if(!G.running||G.over)return;
+  try{localStorage.setItem("massswarm_run",JSON.stringify({v:1,mode:G.mode,pace:G.pace,day:G.day,equity:G.equity,peak:G.peak,maxDD:G.maxDD,lvl:G.lvl,keepT:G.keepT,reads:G.reads,traps:G.traps,trades:G.trades,wins:G.wins,levSum:G.levSum,withSwarm:G.withSwarm,events:G.events,at:Date.now()}));}catch(e){}
+}
+function clearRun(){try{localStorage.removeItem("massswarm_run");}catch(e){}}
+function loadRun(){try{const r=JSON.parse(localStorage.getItem("massswarm_run")||"null");return (r&&r.v===1&&r.equity>1500)?r:null;}catch(e){return null;}}
+function resumeRun(){
+  const r=loadRun();if(!r)return;
+  G.mode=(r.mode==="surv"||r.mode==="funded")?r.mode:"classic";
+  if(r.pace==="beg"||r.pace==="normal")setPace(r.pace);
+  $("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;
+  reset(true);
+  G.day=r.day;G.equity=r.equity;G.peak=r.peak;G.maxDD=r.maxDD;G.lvl=r.lvl;G.keepT=r.keepT;
+  G.reads=r.reads;G.traps=r.traps;G.trades=r.trades;G.wins=r.wins;G.levSum=r.levSum;G.withSwarm=r.withSwarm;G.events=r.events;
+  G.running=true;syncHud();
+  toast("Welcome back — LEVEL "+Math.min(12,G.day)+" · "+fmt(G.equity),2400);
+}
+addEventListener("pagehide",saveRun);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveRun();});
 let HS=[];try{HS=JSON.parse(localStorage.getItem("massswarm_hs")||"[]")||[];}catch(e){HS=[];}
 let GHS=null,HSHI=-1;
 function hsRow(r,i,me){return '<div class="hsrow'+(me?" me":"")+'"><span>'+(i+1)+". <b>"+esc(r.init||"???")+"</b></span><span>"+(+r.day||0)+"d</span><b>"+(+r.score||0).toLocaleString()+"</b></div>";}
@@ -950,6 +973,12 @@ function marketTick(){
   if(G.equity>G.peak)G.peak=G.equity;
   const dd=(G.peak-G.equity)/G.peak;
   if(dd>G.maxDD)G.maxDD=dd;
+  if(G.mode==="funded"&&dd>=.25&&!G.over){
+    G.over=true;G.dir=0;G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();setMood("cry",4000);
+    toast("CUT — 25% drawdown breach",1400);
+    setTimeout(()=>endRun("CUT — DRAWDOWN LIMIT BREACHED"),900);
+    return;
+  }
   if(dd>=.30&&G.swarm.length>8){marginCall();}
   if(G.equity<=1500)blowup();
 }
@@ -972,10 +1001,10 @@ function blowup(){
 }
 function closingBell(){
   const ret=(G.equity-10000)/100;
-  endRun("BEAT ALL 12 LEVELS · "+(ret>=0?"+":"")+ret.toFixed(0)+"%",true);
+  endRun((G.mode==="funded"?"FUNDED — ALL 12 TARGETS HIT · ":"BEAT ALL 12 LEVELS · ")+(ret>=0?"+":"")+ret.toFixed(0)+"%",true);
 }
 function endRun(title,win){
-  G.over=true;G.running=false;clearCall();
+  G.over=true;G.running=false;clearCall();clearRun();
   const score=Math.round(Math.min(G.mode==="surv"?30:12,G.day)*1000+G.peak-G.maxDD*8000+G.reads*600+(win?6000:0));
   const grade=(G.events===0)?"A":(G.events<=1?"B":(G.events<=3?"C":"D"));
   $("gGrade").textContent=grade;
@@ -1077,7 +1106,8 @@ addEventListener("keydown",e=>{
   if(e.key==="1")setLev(1);if(e.key==="2")setLev(2);if(e.key==="3"||e.key==="4"||e.key==="5")setLev(5);
 });
 addEventListener("keyup",e=>{if(e.code==="Space"||e.key==="s"||e.key==="S")up();});
-$("startBtn").addEventListener("click",()=>{G.mode="classic";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
+$("contBtn").addEventListener("click",resumeRun);
+$("startBtn").addEventListener("click",()=>{clearRun();G.mode="classic";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
   if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";if(G.pace==="beg")setTimeout(()=>toast("BEGINNER pace is on — slower market, 2x max. Change it in help & settings.",3000),2600);}
   toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
 $("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);});
@@ -1103,8 +1133,13 @@ function frame(now){
   if(G.running&&!G.over){
     G.dayT+=dt;
     if(G.dayT>=45){G.dayT=0;G.day++;
-      if(G.mode==="classic"&&G.day>12){closingBell();}
-      else{G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
+      const finL=G.day-1,reqL=10000*(1+.03*finL);
+      if(G.mode==="funded"&&G.equity<reqL){
+        G.over=true;G.dir=0;G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();setMood("cry",4000);
+        toast("CUT — missed the target",1400);
+        setTimeout(()=>endRun("CUT — LEVEL "+finL+" TARGET WAS "+fmt(reqL)),900);
+      }else if((G.mode==="classic"||G.mode==="funded")&&G.day>12){closingBell();}
+      else{saveRun();G.dvol=[.7,1,1,1.6][Math.floor(Math.random()*4)];SFX.day();syncHud();startBonus();}
     }
     $("dayBar").style.width=(G.dayT/45*100).toFixed(1)+"%";
     if(G.lvl<1&&G.equity>=12000)levelUp(1);
@@ -1116,6 +1151,7 @@ function frame(now){
     $("hGoal").textContent="L"+Math.min(12,G.day)+" · "+goalText();
     if(G.freeze>0)G.freeze-=dt;
     if(G.cool>0)G.cool-=dt;
+    G.saveT=(G.saveT||0)+dt;if(G.saveT>6){G.saveT=0;saveRun();}
     if(G.dir){
       const stp=Math.floor((G.price-G.posEntry)/G.posEntry*(G.cool>0?1:G.lev)*G.dir*100);
       if(stp>(G.plStep||0)&&stp>0){G.plStep=stp;pluck(620+Math.min(8,stp)*70,.06,.05);}
@@ -1363,6 +1399,10 @@ function drillStats(){
 }
 function homeStats(){
   const av=$("ava");if(av)av.style.display="none";
+  const rr=loadRun(),cb2=$("contBtn"),sb2=$("startBtn");
+  if(rr){cb2.style.display="";cb2.textContent="CONTINUE · L"+Math.min(12,rr.day)+" · "+fmt(rr.equity);
+    cb2.classList.add("pulse");sb2.classList.remove("pulse");sb2.textContent="NEW RUN";}
+  else{cb2.style.display="none";sb2.classList.add("pulse");sb2.textContent="PLAY";}
   $("sBest").textContent=G.best?G.best.score.toLocaleString():"—";
   $("sAcc2").textContent=DR.n?Math.round(DR.c/DR.n*100)+"%":"—";
   for(let i=1;i<=3;i++){const el=$("lb"+i);if(el)el.classList.toggle("on",LVLBEST>=i);}
@@ -1747,7 +1787,8 @@ $("lbClose").addEventListener("click",()=>{$("lbOvl").hidden=true;});
 $("dGuide").addEventListener("click",openGuide);
 $("homeGuide").addEventListener("click",openGuide);
 $("moreBtn").addEventListener("click",()=>{const w2=$("moreWrap");w2.style.display=w2.style.display==="none"?"block":"none";});
-$("mSurv").addEventListener("click",()=>{G.mode="surv";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
+$("mFund").addEventListener("click",()=>{clearRun();G.mode="funded";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);toast("FUNDED — hit every level target or you're CUT. 25% drawdown ends it.",3200);});
+$("mSurv").addEventListener("click",()=>{clearRun();G.mode="surv";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";}toast("SURVIVAL — no closing bell, just you vs the market");});
 $("mDaily").addEventListener("click",startDaily);
 $("mDrill").addEventListener("click",()=>{DU.on=false;DL.on=false;$("dSolo").style.display="flex";$("dDuel").style.display="none";$("dDaily").style.display="none";$("startOvl").hidden=true;$("drillOvl").hidden=false;nextDrill();});
 $("mDuel").addEventListener("click",()=>{$("startOvl").hidden=true;$("h2hOvl").hidden=false;$("joinRow").style.display="none";$("joinErr").style.display="none";});
