@@ -106,6 +106,16 @@ h1 em{font-style:normal;color:var(--up)}
 .chbtn{background:var(--cell);border:1px solid var(--line);border-radius:12px;padding:3px;cursor:pointer;line-height:0}
 .chbtn.on{border-color:var(--up);box-shadow:0 0 10px rgba(46,224,124,.35)}
 .avapop{animation:eqpop .5s}
+.tsub{display:block;font-size:10px;letter-spacing:2px;opacity:.8;font-weight:600;margin-bottom:2px}
+#tutOvl{background:rgba(7,9,15,.55);backdrop-filter:none;pointer-events:none}
+#tutOvl .card{pointer-events:auto;max-width:400px}
+#tutOvl.low{align-items:flex-start;padding-top:7vh}
+#tutH{font-family:var(--display);font-weight:700;font-size:27px;letter-spacing:2px;line-height:1.1}
+#tutP{margin-top:12px;font-size:16.5px;line-height:1.75;color:var(--txt)}
+#tutStep{font-size:11px;letter-spacing:2px;color:var(--mut);margin-bottom:8px}
+#tutArrow{position:absolute;right:150px;bottom:150px;display:none;z-index:12;pointer-events:none;animation:bArr .9s infinite}
+@keyframes bArr{50%{transform:translateY(12px)}}
+@media (max-width:480px){#tutArrow{right:84px;bottom:140px}}
 .tradebtns{display:flex;gap:10px}
 .tbtn{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:2px;padding:16px 22px;border-radius:16px;border:1px solid var(--line);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .tbtn.buy{background:var(--up);color:#06251a;border-color:var(--up)}
@@ -158,8 +168,8 @@ h1 em{font-style:normal;color:var(--up)}
   </div>
   <div class="holdhint" id="hint">hold a button · let go = wait</div>
   <div class="tradebtns">
-    <button id="buyBtn" class="tbtn buy">BUY</button>
-    <button id="shortBtn" class="tbtn short">SHORT</button>
+    <button id="buyBtn" class="tbtn buy"><span class="tsub">HOLD TO</span>BUY</button>
+    <button id="shortBtn" class="tbtn short"><span class="tsub">HOLD TO</span>SHORT</button>
   </div>
 </div>
 
@@ -182,6 +192,7 @@ h1 em{font-style:normal;color:var(--up)}
     <div class="levseg mini" id="paceHome" style="margin:10px auto 0;justify-content:center"><button data-p="beg">BEGINNER</button><button data-p="normal">PRO</button></div>
     <div style="margin-top:10px;font-size:10px;letter-spacing:2px;color:var(--mut)">YOUR TRADER</div>
     <div id="charRow" style="display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap"></div>
+    <button class="bigbtn alt" id="howBtn" style="margin-top:12px;font-size:15px;padding:12px">HOW TO PLAY · 30 SECONDS</button>
     <div class="linkrow" style="margin-top:6px"><button class="lnk" id="mSurv">survival</button><i>·</i><button class="lnk" id="mFund">funded</button><i>·</i><button class="lnk" id="mDaily">daily challenge</button><i>·</i><button class="lnk" id="mDrill">practice</button><i>·</i><button class="lnk" id="mDuel">duel</button></div>
     <div class="linkrow">
       <button class="lnk" id="homeGuide">pattern guide</button><i>·</i>
@@ -299,6 +310,17 @@ h1 em{font-style:normal;color:var(--up)}
     <button class="bigbtn alt" id="lbClose">BACK</button>
   </div>
 </div>
+
+<div class="ovl" id="tutOvl" hidden>
+  <div class="card">
+    <div id="tutStep">HOW TO PLAY · 1 OF 3</div>
+    <div id="tutH">YOU HAVE $10,000</div>
+    <div id="tutP"></div>
+    <button class="bigbtn" id="tutBtn" style="margin-top:16px">NEXT</button>
+  </div>
+</div>
+
+<div id="tutArrow"><svg width="54" height="64" viewBox="0 0 54 64"><path d="M27 2 V44 M10 30 L27 50 L44 30" stroke="#2EE07C" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 
 <div class="ovl" id="drillOvl" hidden>
   <div class="card gcard">
@@ -1037,6 +1059,31 @@ function endRun(title,win){
   syncHud();
 }
 
+/* ───────── guided tutorial ───────── */
+const TUT={on:false,step:0,heldAt:0};
+function tutShow(n){
+  TUT.step=n;TUT.on=true;
+  const t=[
+   ["YOU HAVE $10,000","The moving line is the price of a stock.<br>Just watch it wiggle for a second — that's the market."],
+   ["THINK IT'S GOING UP?","<b>PRESS and HOLD</b> the big green <b>BUY</b> button at the bottom.<br>Keep holding while the line climbs — you're making money.<br><span style=\"color:var(--mut)\">Try it right now — hold it, then let go.</span>"],
+   ["LET GO = LOCK IT IN","Letting go sells — your win or loss is locked.<br><b>SHORT</b> is the same trick for when the line is falling.<br>That's trading. Everything else is decoration."]
+  ][n];
+  $("tutStep").textContent="HOW TO PLAY · "+(n+1)+" OF 3";
+  $("tutH").textContent=t[0];$("tutP").innerHTML=t[1];
+  $("tutBtn").textContent=n===2?"START TRADING":(n===1?"SKIP":"NEXT");
+  $("tutArrow").style.display=n===1?"block":"none";
+  $("tutOvl").classList.toggle("low",n===1);
+  $("tutOvl").hidden=false;
+  if(n===1)$("buyBtn").classList.add("pulse");
+}
+function tutEnd(){
+  TUT.on=false;$("tutOvl").hidden=true;$("tutArrow").style.display="none";
+  $("buyBtn").classList.remove("pulse");
+  try{localStorage.setItem("massswarm_tut","1");}catch(e){}
+  toast("You're trading. Watch the pattern tag top-left.",2600);
+}
+function tutNext(){if(TUT.step<2)tutShow(TUT.step+1);else tutEnd();}
+
 /* ───────── first-run coach ───────── */
 let COACH=0;try{if(localStorage.getItem("massswarm_seen"))COACH=2;}catch(e){}
 
@@ -1058,6 +1105,7 @@ function closePosition(){
   G.trades++;if(dpl>0)G.wins++;G.levSum+=G.entryLev;
   if((G.entryDir>0)===(G.entryBias>.5))G.withSwarm++;
   G.dir=0;
+  if(TUT.on&&TUT.step===1&&performance.now()-TUT.heldAt>350)tutShow(2);
   if(dpl>=.005)SFX.cash();else if(dpl<=-.02)pluck(160,.2,.07);
   if(dpl>=.02){G.flashG=Math.max(G.flashG,.35);
     for(let i=0;i<10;i++)G.sparks.push({x:(G.tipX||W*.6),y:(G.tipY||H*.4),vx:(Math.random()*2-1)*4,vy:-2-Math.random()*4,t:1});}
@@ -1079,6 +1127,7 @@ function openPos(dir){if(!G.running||G.over||G.freeze>0)return;G.dir=dir;G.posEn
   if(!window.__fee1){window.__fee1=1;toast("Entry fee charged — every trade costs a little",2000);}
   G.entryEq=G.equity;G.entryLev=G.cool>0?1:G.lev;G.entryBias=G.bias;G.entryDir=dir;G.plStep=0;
   pluck(440,.07,.04);
+  if(TUT.on&&TUT.step===1)TUT.heldAt=performance.now();
   syncHud();
   if(COACH===0){COACH=1;$("buyBtn").classList.remove("pulse");$("hint").textContent="let go = take the win / cut the loss";}}
 function up(){if(G.dir)closePosition();}
@@ -1108,8 +1157,9 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{if(e.code==="Space"||e.key==="s"||e.key==="S")up();});
 $("contBtn").addEventListener("click",resumeRun);
 $("startBtn").addEventListener("click",()=>{clearRun();G.mode="classic";$("ava").style.display="flex";$("startOvl").hidden=true;G.attract=false;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);
-  if(COACH===0){$("buyBtn").classList.add("pulse");$("hint").textContent="HOLD the green BUY button";if(G.pace==="beg")setTimeout(()=>toast("BEGINNER pace is on — slower market, 2x max. Change it in help & settings.",3000),2600);}
-  toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
+  let needTut=true;try{needTut=!localStorage.getItem("massswarm_tut");}catch(e){}
+  if(needTut)tutShow(0);
+  else toast(LIVE.on?"LEVEL 1 — LIVE BTC, play money":"LEVEL 1 — size small, live long");});
 $("againBtn").addEventListener("click",()=>{$("endOvl").hidden=true;G.running=true;reset(true);if(LIVE.on&&LIVE.closes)applyLiveSeries(LIVE.closes);});
 
 /* ───────── hud ───────── */
@@ -1389,6 +1439,8 @@ function openGuide(){buildGuide();$("guideOvl").hidden=false;}
 $("patChip").addEventListener("click",openGuide);
 $("patChip").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openGuide();}});
 $("gClose").addEventListener("click",()=>$("guideOvl").hidden=true);
+$("tutBtn").addEventListener("click",tutNext);
+$("howBtn").addEventListener("click",()=>{try{localStorage.removeItem("massswarm_tut");}catch(e){}$("startBtn").click();});
 
 /* ───────── pattern drill ───────── */
 const DR={def:null,ser:[],volv:[],rsi:[],reveal:false,answered:false,streak:0,n:0,c:0};
