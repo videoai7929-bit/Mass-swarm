@@ -103,7 +103,7 @@ h1 em{font-style:normal;color:var(--up)}
 .lnk:hover{color:var(--acc)}
 .lvlb{font-family:var(--display);font-weight:700;font-size:12.5px;letter-spacing:1px;border:1px solid var(--line);border-radius:9px;padding:5px 11px;color:#2a3348}
 .lvlb.on{color:var(--up);border-color:var(--up);box-shadow:0 0 8px rgba(46,224,124,.3)}
-.chbtn{font-size:24px;background:var(--cell);border:1px solid var(--line);border-radius:12px;padding:6px 8px;cursor:pointer;line-height:1}
+.chbtn{background:var(--cell);border:1px solid var(--line);border-radius:12px;padding:3px;cursor:pointer;line-height:0}
 .chbtn.on{border-color:var(--up);box-shadow:0 0 10px rgba(46,224,124,.35)}
 .avapop{animation:eqpop .5s}
 .tradebtns{display:flex;gap:10px}
@@ -150,7 +150,7 @@ h1 em{font-style:normal;color:var(--up)}
 
 <div id="liveChip" role="button" tabindex="0" aria-label="Toggle live Bitcoin mode">SIM</div>
 
-<div id="ava" style="position:absolute;left:14px;bottom:104px;z-index:5;display:none;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 11px"><span id="avC" style="font-size:30px;line-height:1">🤖</span><span id="avM" style="font-size:20px;line-height:1">🙂</span></div>
+<div id="ava" style="position:absolute;left:14px;bottom:104px;z-index:5;display:none;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px"><span id="avC" style="display:block;line-height:0"></span></div>
 
 <div class="dock">
   <div class="levseg" id="levseg" role="group" aria-label="Leverage">
@@ -215,6 +215,7 @@ h1 em{font-style:normal;color:var(--up)}
   <div class="card">
     <div class="gover" id="goT">GAME OVER</div>
     <div class="tag" id="gRank" style="font-family:var(--display);font-weight:700;letter-spacing:2px"></div>
+    <div id="gAva" style="display:flex;justify-content:center;margin-top:4px"></div>
     <div class="tag" id="gTitle">RUN OVER</div>
     <div class="grade" id="gGrade" style="font-size:32px;margin-top:2px">A</div>
     <div class="stats">
@@ -494,23 +495,88 @@ let LVLBEST=0;try{LVLBEST=Math.min(3,Math.max(0,+localStorage.getItem("massswarm
 function levelUp(n){
   G.lvl=n;
   if(n>LVLBEST){LVLBEST=n;try{localStorage.setItem("massswarm_lvlbest",String(n));}catch(e){}}
-  G.flashG=.9;SFX.club();setMood("🥳",2500);
+  G.flashG=.9;SFX.club();setMood("party",2500);
   toast(n===1?"GOAL 1 CLEAR · +20% ✓ — next: +30%":n===2?"GOAL 2 CLEAR · +30% ✓ — now KEEP $12k+ for a full level":"GOAL 3 CLEAR ★ YOU KEPT IT — all goals done",3200);
   syncHud();
 }
-const CHARS=["🤖","🧑🏻‍💼","🧑🏽‍💼","🧑🏿‍💼","👩🏻‍💼","👩🏽‍💼","👩🏿‍💼","🦈"];
-let MYCHAR="🤖";try{const cv2=localStorage.getItem("massswarm_char");if(cv2&&CHARS.includes(cv2))MYCHAR=cv2;}catch(e){}
+const CHARS=[
+ {id:"nova",accent:"#59B8FF"},
+ {id:"ace",accent:"#2EE07C",skin:"#F2C9A0",hair:"#2A2E3A",outfit:"#1E8F5C"},
+ {id:"kai",accent:"#FFC14D",skin:"#C98A52",hair:"#17191F",outfit:"#30415E"},
+ {id:"zara",accent:"#C9A2FF",skin:"#6E4326",hair:"#171219",outfit:"#7C4FD0"},
+ {id:"lily",accent:"#FF7AA2",skin:"#F6D7B8",hair:"#FF7AA2",outfit:"#2A3348"},
+ {id:"maya",accent:"#2EE07C",skin:"#B97B4B",hair:"#241A12",outfit:"#1C6E55"},
+ {id:"rex",accent:"#FFD75E",skin:"#E8B88F",hair:"#C8CDD6",outfit:"#30415E"},
+ {id:"finn",accent:"#4FD8C4"}
+];
+function faceSVG(m){
+  const dot=x=>'<circle cx="'+x+'" cy="34" r="2.4" fill="#141821"/>';
+  const smile='<path d="M32 43 Q40 48 48 43" stroke="#141821" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  const frown='<path d="M32 47 Q40 42 48 47" stroke="#141821" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  const flat='<path d="M33 45 q3.5 -2.5 7 0 q3.5 2.5 7 0" stroke="#141821" stroke-width="2" fill="none" stroke-linecap="round"/>';
+  const grin='<path d="M30 42 Q40 51 50 42" stroke="#141821" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  const star=x=>'<path d="M'+x+' 29 l1.7 3.3 3.5.4-2.6 2.5.7 3.5-3.3-1.8-3.3 1.8.7-3.5-2.6-2.5 3.5-.4z" fill="#FFD75E"/>';
+  const money=x=>'<text x="'+x+'" y="38" font-size="9" font-weight="700" fill="#2EE07C" text-anchor="middle" font-family="monospace">$</text>';
+  switch(m){
+    case "starry":return star(33)+star(47)+grin;
+    case "rich":return money(33)+money(47)+grin;
+    case "sweat":return dot(33)+dot(47)+flat+'<path d="M56 25 q4.5 6.5 0 8.5 q-4.5 -2 0 -8.5" fill="#59B8FF"/>';
+    case "shock":return '<circle cx="33" cy="34" r="4" fill="#fff"/><circle cx="47" cy="34" r="4" fill="#fff"/><circle cx="33" cy="34" r="1.6" fill="#141821"/><circle cx="47" cy="34" r="1.6" fill="#141821"/><ellipse cx="40" cy="46" rx="4.5" ry="6" fill="#141821"/>';
+    case "woozy":return dot(33)+'<path d="M44.5 31.5 l5 5 M49.5 31.5 l-5 5" stroke="#141821" stroke-width="2" stroke-linecap="round"/>'+'<path d="M32 45 q4 3 8 0 q4 -3 8 1" stroke="#141821" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    case "party":return dot(33)+dot(47)+grin+'<path d="M33 15 L40 2 L47 15 Z" fill="#FF7AA2"/><circle cx="40" cy="2.5" r="2" fill="#FFD75E"/><circle cx="17" cy="20" r="1.6" fill="#FFD75E"/><circle cx="63" cy="16" r="1.6" fill="#2EE07C"/><circle cx="59" cy="28" r="1.4" fill="#59B8FF"/>';
+    case "cry":return '<path d="M30 33 q3 -3 6 0 M44 33 q3 -3 6 0" stroke="#141821" stroke-width="2" fill="none" stroke-linecap="round"/>'+frown+'<path d="M32 37 q-1.5 6 0 10 M48 37 q1.5 6 0 10" stroke="#59B8FF" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/>';
+    case "cool":return '<rect x="26.5" y="30" width="11" height="7" rx="2" fill="#141821"/><rect x="42.5" y="30" width="11" height="7" rx="2" fill="#141821"/><path d="M37.5 33 h5" stroke="#141821" stroke-width="2"/><path d="M28.5 32 l3 1.4 M44.5 32 l3 1.4" stroke="#8EA0B8" stroke-width="1.2"/>'+'<path d="M33 44 Q41 47.5 48 43.5" stroke="#141821" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    case "sad":return dot(33)+dot(47)+'<path d="M29 29 l6 2 M51 29 l-6 2" stroke="#141821" stroke-width="2" stroke-linecap="round"/>'+frown;
+    default:return dot(33)+dot(47)+smile;
+  }
+}
+function avatarSVG(id,m,size){
+  const c=CHARS.find(x=>x.id===id)||CHARS[0];
+  const glow='<circle cx="40" cy="40" r="37" fill="'+c.accent+'" opacity=".12"/><circle cx="40" cy="40" r="37" fill="none" stroke="'+c.accent+'" stroke-width="1.4" opacity=".55"/>';
+  let body="";
+  if(c.id==="nova"){
+    body='<path d="M14 80 Q40 60 66 80 Z" fill="#30415E"/>'
+     +'<line x1="40" y1="12" x2="40" y2="20" stroke="#8EA0B8" stroke-width="2"/><circle cx="40" cy="10" r="3" fill="'+c.accent+'"/>'
+     +'<rect x="22" y="20" width="36" height="32" rx="9" fill="#9FB3C8"/>'
+     +'<rect x="26" y="25" width="28" height="22" rx="6" fill="#141821"/>'
+     +'<rect x="17" y="31" width="4" height="9" rx="2" fill="#8EA0B8"/><rect x="59" y="31" width="4" height="9" rx="2" fill="#8EA0B8"/>'
+     +faceSVG(m).split("#141821").join("#59B8FF");
+  }else if(c.id==="finn"){
+    body='<path d="M14 80 Q40 62 66 80 Z" fill="#1C6E55"/>'
+     +'<path d="M40 3 L48 19 L33 19 Z" fill="#3AA893"/>'
+     +'<circle cx="40" cy="36" r="19" fill="#4FA8A0"/>'
+     +'<path d="M25 43 Q40 54 55 43 L55 49 Q40 60 25 49 Z" fill="#EAF6F4"/>'
+     +'<path d="M28 46 l3 4 3 -4 3 4 3 -4 3 4 3 -4 3 4 3 -4" stroke="#4FA8A0" stroke-width="1.4" fill="none"/>'
+     +faceSVG(m);
+  }else{
+    const hair={
+      ace:'<path d="M23 30 q0 -14 17 -14 q17 0 17 14 l-4 -4 -3 4 -4 -5 -3 5 -4 -5 -3 5 -4 -4 -3 4 Z" fill="'+c.hair+'"/>',
+      kai:'<path d="M22 32 q-2 -16 18 -16 q20 0 18 16 q-4 -8 -8 -6 q-2 -6 -10 -6 q-8 0 -10 6 q-4 -2 -8 6 Z" fill="'+c.hair+'"/><path d="M20 29 q20 -11 40 0" stroke="#2A3348" stroke-width="4" fill="none"/><rect x="15" y="27" width="6" height="12" rx="3" fill="#2A3348"/><rect x="59" y="27" width="6" height="12" rx="3" fill="#2A3348"/>',
+      zara:'<circle cx="27" cy="19" r="9" fill="'+c.hair+'"/><circle cx="53" cy="19" r="9" fill="'+c.hair+'"/><path d="M24 29 q16 -12 32 0 l0 5 q-16 -9 -32 0 Z" fill="'+c.hair+'"/><circle cx="23" cy="47" r="3" fill="none" stroke="#FFD75E" stroke-width="1.6"/><circle cx="57" cy="47" r="3" fill="none" stroke="#FFD75E" stroke-width="1.6"/>',
+      lily:'<path d="M22 44 q-4 -28 18 -28 q22 0 18 28 l-6 -2 q2 -16 -12 -16 q-14 0 -12 16 Z" fill="'+c.hair+'"/>',
+      maya:'<path d="M23 33 q-2 -17 17 -17 q19 0 17 17 q-3 -9 -17 -9 q-14 0 -17 9 Z" fill="'+c.hair+'"/><path d="M55 29 q9 10 5 25 l-6 -2 q4 -11 -2 -19 Z" fill="'+c.hair+'"/>',
+      rex:'<path d="M22 32 q0 -6 6 -8 l0 8 Z M58 32 q0 -6 -6 -8 l0 8 Z" fill="'+c.hair+'"/><path d="M28 44 q12 14 24 0 q0 13 -12 13 q-12 0 -12 -13 Z" fill="'+c.hair+'"/><circle cx="33" cy="34" r="5.4" fill="none" stroke="#8EA0B8" stroke-width="1.6"/><circle cx="47" cy="34" r="5.4" fill="none" stroke="#8EA0B8" stroke-width="1.6"/><path d="M38.4 34 h3.2" stroke="#8EA0B8" stroke-width="1.6"/>'
+    }[c.id]||"";
+    body='<path d="M14 80 Q40 60 66 80 Z" fill="'+(c.outfit||"#2A3348")+'"/>'
+     +'<circle cx="21" cy="37" r="3.4" fill="'+c.skin+'"/><circle cx="59" cy="37" r="3.4" fill="'+c.skin+'"/>'
+     +'<circle cx="40" cy="36" r="18" fill="'+c.skin+'"/>'
+     +hair+faceSVG(m);
+  }
+  return '<svg viewBox="0 0 80 80" width="'+size+'" height="'+size+'" xmlns="http://www.w3.org/2000/svg">'+glow+body+'</svg>';
+}
+let MYCHAR="nova";try{const cv2=localStorage.getItem("massswarm_char");if(cv2&&CHARS.some(x=>x.id===cv2))MYCHAR=cv2;}catch(e){}
+const AV={until:0,mood:"calm"};
+function renderAva(){$("avC").innerHTML=avatarSVG(MYCHAR,AV.mood,54);}
 function setChar(c){MYCHAR=c;try{localStorage.setItem("massswarm_char",c);}catch(e){}
-  $("avC").textContent=c;
+  renderAva();
   document.querySelectorAll("#charRow .chbtn").forEach(b=>b.classList.toggle("on",b.dataset.c===c));}
 (function(){const r=$("charRow");
-  r.innerHTML=CHARS.map(c=>'<button class="chbtn" data-c="'+c+'">'+c+"</button>").join("");
+  r.innerHTML=CHARS.map(c=>'<button class="chbtn" data-c="'+c.id+'" aria-label="'+c.id+'">'+avatarSVG(c.id,"calm",42)+"</button>").join("");
   r.querySelectorAll(".chbtn").forEach(b=>b.addEventListener("click",()=>setChar(b.dataset.c)));
   setChar(MYCHAR);})();
-const AV={until:0};
-function setMoodIdle(m){if($("avM").textContent!==m)$("avM").textContent=m;}
+function setMoodIdle(m){if(AV.mood!==m){AV.mood=m;renderAva();}}
 function setMood(m,ms){
-  $("avM").textContent=m;AV.until=performance.now()+(ms||1200);
+  AV.mood=m;AV.until=performance.now()+(ms||1200);renderAva();
   const a=$("ava");a.classList.remove("avapop");void a.offsetWidth;a.classList.add("avapop");
 }
 function rankOf(){
@@ -848,8 +914,8 @@ function marketTick(){
     else if(Math.random()<.02)G.burst=6+Math.floor(Math.random()*9);
     G.bias=Math.min(.95,Math.max(.05,G.bias+((G.mom>0?.72:.28)-G.bias)*.03+(Math.random()-.5)*.02));
     d+=(G.bias-.5)*.0014;
-    if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();if(G.dir>0)setMood("🥴",2500);}}
-    else if(G.bias<.12&&Math.random()<.005){d+=.012+Math.random()*.008;G.bias=.45;if(G.running&&!G.over){toast("SHORT SQUEEZE — the bears got run over",2200);SFX.bad();if(G.dir<0)setMood("🥴",2500);}}
+    if(G.bias>.88&&Math.random()<.005){d-=.012+Math.random()*.008;G.bias=.55;if(G.running&&!G.over){toast("LONG SQUEEZE — the crowd got flushed",2200);SFX.bad();if(G.dir>0)setMood("woozy",2500);}}
+    else if(G.bias<.12&&Math.random()<.005){d+=.012+Math.random()*.008;G.bias=.45;if(G.running&&!G.over){toast("SHORT SQUEEZE — the bears got run over",2200);SFX.bad();if(G.dir<0)setMood("woozy",2500);}}
   }
   if(trapBar&&G.dir>0)G.chasedThis=true;
   G.prev=G.price;
@@ -889,14 +955,14 @@ function marginCall(){
   const n=Math.floor(G.swarm.length*.4);
   for(let i=0;i<n;i++){const s=G.swarm.pop();if(s){s.vx=(Math.random()*2-1)*9;s.vy=-4-Math.random()*6;s.t=1;G.cull.push(s);}}
   G.shake=REDUCED?0:16;G.flash=.9;
-  setMood("😱",3000);
+  setMood("shock",3000);
   toast("MARGIN CALL — "+n+" traders liquidated",2600);
   syncHud();
 }
 function blowup(){
   G.over=true;G.dir=0;
   G.shake=REDUCED?0:26;G.flash=1;SFX.blowup();
-  setMood("😭",4000);
+  setMood("cry",4000);
   toast("ACCOUNT ZERO",1200);
   setTimeout(()=>endRun("ACCOUNT ZERO — THE MARKET ATE IT"),900);
 }
@@ -911,6 +977,7 @@ function endRun(title,win){
   $("gGrade").textContent=grade;
   $("gGrade").style.color=grade==="A"?"var(--up)":grade==="B"?"var(--acc)":grade==="C"?"var(--warn)":"var(--down)";
   const gt=$("goT");gt.textContent=win?"CLOSING BELL":"GAME OVER";gt.classList.toggle("win",!!win);
+  $("gAva").innerHTML=avatarSVG(MYCHAR,win?"party":"cry",68);
   if(win)SFX.club();
   $("gTitle").textContent=title;
   $("gDays").textContent=G.mode==="surv"?("L"+G.day):Math.min(12,G.day)+"/12";
@@ -961,7 +1028,7 @@ function closePosition(){
   if(dpl>=.005)SFX.cash();else if(dpl<=-.02)pluck(160,.2,.07);
   if(dpl>=.02){G.flashG=Math.max(G.flashG,.35);
     for(let i=0;i<10;i++)G.sparks.push({x:(G.tipX||W*.6),y:(G.tipY||H*.4),vx:(Math.random()*2-1)*4,vy:-2-Math.random()*4,t:1});}
-  if(dpl>=.04)setMood("🤑",2200);else if(dpl<=-.05)setMood("😖",2200);
+  if(dpl>=.04)setMood("rich",2200);else if(dpl<=-.05)setMood("sweat",2200);
   if(dpl<=-.07&&G.cool<=0){G.cool=10;toast("BIG HIT — leverage cooled to 1x for 10s",2400);}
   coach(dpl);
   syncHud();
@@ -1049,7 +1116,7 @@ function frame(now){
     }
     if(performance.now()>AV.until){
       const pl2=G.dir?((G.price-G.posEntry)/G.posEntry*G.lev*G.dir):0;
-      setMoodIdle(G.dir?(pl2>=.01?"🤩":pl2<=-.01?"😬":"🙂"):(G.equity>=12000?"😎":G.equity<7000?"😟":"🙂"));
+      setMoodIdle(G.dir?(pl2>=.01?"starry":pl2<=-.01?"sweat":"calm"):(G.equity>=12000?"cool":G.equity<7000?"sad":"calm"));
     }
   }
   draw(dt);
